@@ -16,7 +16,7 @@ Captures et détails dans le README de chaque plugin (`plugins/*/README.md`).
 ```text
 plugins/
 ├── pk-tags/      # manifeste, backend Python, frontend React/TS, rollup, tsconfig, pnpm-lock.yaml, docs/
-└── pk-battery/   # idem + renderer/renderer.py et tests/
+└── pk-battery/   # idem + renderer.py et tests/
 docs/store/       # guide de soumission au Decky Plugin Store et brouillons de PR
 scripts/          # miroir des plugins vers leurs branches pk-tags / pk-battery
 package.json      # workspaces npm (build / typecheck / tests)

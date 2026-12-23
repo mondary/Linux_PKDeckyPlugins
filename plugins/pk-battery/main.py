@@ -7,7 +7,9 @@ import sys
 
 import decky
 
-sys.path.insert(0, os.path.join(decky.DECKY_PLUGIN_DIR, "renderer"))
+# The store packager only ships plugin-root Python files, so renderer.py
+# lives next to main.py rather than in a subdirectory.
+sys.path.insert(0, decky.DECKY_PLUGIN_DIR)
 import renderer  # noqa: E402  (path must be set up first)
 
 STRIP_ENV = ("LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONHOME", "PYTHONPATH")
@@ -41,7 +43,7 @@ class Plugin:
         self.error = ""
         self.watch_task = None
         self.state_path = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
-        self.renderer_path = os.path.join(decky.DECKY_PLUGIN_DIR, "renderer", "renderer.py")
+        self.renderer_path = os.path.join(decky.DECKY_PLUGIN_DIR, "renderer.py")
         self.log_path = os.path.join(decky.DECKY_PLUGIN_LOG_DIR, "renderer.log")
 
     async def _main(self):
