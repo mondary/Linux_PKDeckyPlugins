@@ -36,8 +36,8 @@ const POSITIONS: { data: Position; label: string }[] = [
 ];
 
 const DISPLAY_MODES: { data: Display; label: string }[] = [
-  { data: "games", label: "Dans les jeux" },
-  { data: "outside", label: "Hors jeu" },
+  { data: "games", label: "Dans les jeux uniquement" },
+  { data: "outside", label: "Hors jeu uniquement" },
   { data: "both", label: "Partout" },
 ];
 
@@ -81,7 +81,7 @@ function BatteryPanel() {
 
   useEffect(() => {
     refresh();
-    const interval = window.setInterval(refresh, 10000);
+    const interval = window.setInterval(refresh, 5000);
     return () => window.clearInterval(interval);
   }, [refresh]);
 

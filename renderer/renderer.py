@@ -131,6 +131,15 @@ def visible_in_context(display, in_game):
     return in_game if display == "games" else not in_game
 
 
+def should_show(config, percent, in_game, now, preview_until):
+    """Whether the overlay should be visible at this moment."""
+    if percent is None:
+        return False
+    if now < preview_until:
+        return True
+    return bool(config["enabled"]) and visible_in_context(config["display"], in_game)
+
+
 def parse_message(line):
     """One stdin message -> dict of valid changes, or None if unusable."""
     try:
@@ -404,7 +413,11 @@ class Overlay:
             ctypes.byref(nitems), ctypes.byref(bytes_after), ctypes.byref(prop),
         )
         try:
-            if status != 0 or not prop or actual_format.value != 32 or nitems.value < 1:
+            if status != 0 or actual_type.value == 0 or actual_format.value != 32:
+                return None  # property absent or unreadable: old gamescope fallback
+            if nitems.value < 1:
+                return 0  # property present but no app focused
+            if not prop:
                 return None
             return int(ctypes.cast(prop, ctypes.POINTER(ctypes.c_ulong))[0])
         finally:
@@ -417,6 +430,8 @@ class Overlay:
         if signature == self._signature:
             return
         self._signature = signature
+        if show != self.mapped:
+            print(f"pk-battery: {'show' if show else 'hide'}", file=sys.stderr, flush=True)
         if not show:
             if self.mapped:
                 self.XUnmapWindow(self.dpy, self.win)
@@ -507,11 +522,9 @@ def main():
                 focused = None
             next_focus = now + FOCUS_POLL_SECONDS
 
-        # No focus property (older gamescope): show whenever a session runs.
+        # No focus property (older gamescope): assume a game session is up.
         in_game = focused is None or focused not in (0, STEAM_UI_APP_ID)
-        show = config["enabled"] and percent is not None and (
-            now < preview_until or visible_in_context(config["display"], in_game)
-        )
+        show = should_show(config, percent, in_game, now, preview_until)
         overlay.sync(show, pill_text(percent), level_color(percent, status),
                      config["position"], config["opacity"])
 
@@ -534,7 +547,8 @@ def main():
                 preview = message.pop("preview_seconds", None)
                 config.update({k: v for k, v in message.items() if k in DEFAULT_SETTINGS})
                 if preview is not None:
-                    preview_until = now + preview
+                    preview_until = time.monotonic() + preview
+                    print(f"pk-battery: preview {preview:g}s", file=sys.stderr, flush=True)
 
     if overlay is not None and overlay.mapped:
         overlay.XUnmapWindow(overlay.dpy, overlay.win)
