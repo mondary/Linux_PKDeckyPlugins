@@ -1,4 +1,7 @@
-<p align="center"><img src="icon.png" width="160" alt="Logo Linux_PKDeckyPlugins"></p>
+<p align="center">
+  <img src="icon.png" width="160" alt="Logo Linux_PKDeckyPlugins"><br>
+  version <strong>2026.12.1</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
+</p>
 
 # Linux_PKDeckyPlugins
 
@@ -30,7 +33,7 @@ Chaque dossier `plugins/<nom>` est autonome (tsconfig, `LICENSE`, `pnpm-lock.yam
 
 ```bash
 npm install
-npm run check   # typecheck des deux plugins + 24 tests Python du renderer
+npm run check   # typecheck des deux plugins + 34 tests Python du renderer
 npm run build   # produit plugins/*/dist/index.js
 ```
 
