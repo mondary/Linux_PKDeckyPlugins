@@ -73,6 +73,20 @@ function CoverBadgeLayer() {
   return <span hidden ref={marker} />;
 }
 
+const POSITION_ARROW: Record<string, string> = {
+  "top-left": "↖",
+  "top-right": "↗",
+  "bottom-left": "↙",
+  "bottom-right": "↘",
+};
+
+const SHAPE_SHORT: Record<string, string> = {
+  pill: "Pilule",
+  rounded: "Arrondi",
+  square: "Rectangle",
+  tag: "Étiquette",
+};
+
 function SettingsPanel() {
   const settings = useBadgeSettings();
   return (
@@ -96,6 +110,7 @@ function SettingsPanel() {
       <PanelSectionRow>
         <DropdownItem label="Position" menuLabel="Position des badges"
           rgOptions={positions} selectedOption={settings.position}
+          renderButtonValue={() => <span style={{ fontSize: "1.2em" }}>{POSITION_ARROW[settings.position]}</span>}
           onChange={({ data }) => {
             const option = positions.find(({ data: value }) => value === data);
             if (option) updateBadgeSettings({ position: option.data });
@@ -104,6 +119,7 @@ function SettingsPanel() {
       <PanelSectionRow>
         <DropdownItem label="Forme" menuLabel="Forme des badges"
           rgOptions={shapes} selectedOption={settings.shape}
+          renderButtonValue={() => <span>{SHAPE_SHORT[settings.shape]}</span>}
           onChange={({ data }) => {
             const option = shapes.find(({ data: value }) => value === data);
             if (option) updateBadgeSettings({ shape: option.data });
