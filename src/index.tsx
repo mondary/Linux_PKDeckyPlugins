@@ -1,0 +1,191 @@
+import { cloneElement, isValidElement, useEffect, useRef, useState } from "react";
+import { definePlugin, routerHook } from "@decky/api";
+import {
+  DropdownItem,
+  PanelSection,
+  PanelSectionRow,
+  ToggleField,
+  appDetailsClasses,
+  createReactTreePatcher,
+  findInReactTree,
+  staticClasses,
+} from "@decky/ui";
+import { getAppCollections, getBadgeStyles, positions, shapes, updateBadgeSettings, useBadgeSettings } from "./badges";
+import { observeCoverBadges } from "./covers";
+
+const APP_ROUTE = "/library/app/:appid";
+const BADGE_ELEMENT_KEY = "decky-collection-badges";
+const COVER_COMPONENT_NAME = "PK Tags Covers";
+
+function HeroBadges({ appId }: { appId: number }) {
+  const settings = useBadgeSettings();
+  if (!settings.enabled) return null;
+
+  const badges = getAppCollections(appId, settings.includeFavorites);
+  if (badges.length === 0) return null;
+  const styles = getBadgeStyles(settings, false);
+  return (
+    <div className="decky-collection-badges" style={styles.row}>
+      {badges.map(({ id, name }) => (
+        <span key={id} className="decky-collection-badge" style={styles.badge}>{name}</span>
+      ))}
+    </div>
+  );
+}
+
+type CoverSurface = "home" | "library";
+
+function surfaceFromPath(pathname: string): CoverSurface | null {
+  const path = pathname.replace(/\/+$/, "");
+  if (path.endsWith("/library/home")) return "home";
+  if (path.endsWith("/library")) return "library";
+  return null;
+}
+
+function currentPath(): string {
+  const instance = window.SteamUIStore?.GetFocusedWindowInstance?.();
+  return instance?.m_locationPathname || window.location.pathname;
+}
+
+function CoverBadgeLayer() {
+  const marker = useRef<HTMLSpanElement>(null);
+  const { showOnHome, showInLibrary, position, shape, includeFavorites } = useBadgeSettings();
+  const [surface, setSurface] = useState<CoverSurface | null>(() => surfaceFromPath(currentPath()));
+
+  // Steam pushes routes through its own history, so poll instead of relying on
+  // popstate events reaching this plugin's context.
+  useEffect(() => {
+    const sync = () => setSurface(surfaceFromPath(currentPath()));
+    const interval = window.setInterval(sync, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const enabled = surface === "home" ? showOnHome : surface === "library" ? showInLibrary : false;
+
+  useEffect(() => {
+    // Global components render beside the router, so observe the whole UI
+    // document rather than a route subtree that may already be mounted.
+    const scope = marker.current?.ownerDocument.body;
+    if (!enabled || !scope) return undefined;
+    return observeCoverBadges(scope, { position, shape, includeFavorites });
+  }, [enabled, position, shape, includeFavorites]);
+
+  return <span hidden ref={marker} />;
+}
+
+function SettingsPanel() {
+  const settings = useBadgeSettings();
+  return (
+    <PanelSection title="Badges de collections">
+      <PanelSectionRow>
+        <ToggleField label="En-tête de la fiche du jeu" checked={settings.enabled}
+          onChange={(enabled) => updateBadgeSettings({ enabled })} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label="Jaquettes de l’accueil" checked={settings.showOnHome}
+          onChange={(showOnHome) => updateBadgeSettings({ showOnHome })} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label="Jaquettes de la bibliothèque" checked={settings.showInLibrary}
+          onChange={(showInLibrary) => updateBadgeSettings({ showInLibrary })} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label="Inclure les Favoris" checked={settings.includeFavorites}
+          onChange={(includeFavorites) => updateBadgeSettings({ includeFavorites })} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <DropdownItem label="Position" menuLabel="Position des badges"
+          rgOptions={positions} selectedOption={settings.position}
+          onChange={({ data }) => {
+            const option = positions.find(({ data: value }) => value === data);
+            if (option) updateBadgeSettings({ position: option.data });
+          }} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <DropdownItem label="Forme" menuLabel="Forme des badges"
+          rgOptions={shapes} selectedOption={settings.shape}
+          onChange={({ data }) => {
+            const option = shapes.find(({ data: value }) => value === data);
+            if (option) updateBadgeSettings({ shape: option.data });
+          }} />
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
+function patchAppPage() {
+  type PageProps = { overview?: { appid?: unknown }; className?: unknown; children?: unknown };
+  const patcher = createReactTreePatcher(
+    [
+      (tree: unknown) => {
+        const wrapper: unknown = findInReactTree(tree, (node: unknown) => {
+          if (!isValidElement<PageProps>(node)) return false;
+          const child = node.props.children;
+          return isValidElement<PageProps>(child) && typeof child.props.overview?.appid === "number";
+        });
+        return isValidElement<PageProps>(wrapper) ? wrapper.props.children : null;
+      },
+    ],
+    (_args: unknown[], rendered: unknown) => {
+      const inner: unknown = findInReactTree(rendered, (node: unknown) =>
+        isValidElement<PageProps>(node) && Array.isArray(node.props.children) &&
+        typeof node.props.className === "string" && node.props.className.split(" ").includes(appDetailsClasses.InnerContainer),
+      );
+      if (!isValidElement<PageProps>(inner) || !Array.isArray(inner.props.children)) return rendered;
+      const children: unknown[] = inner.props.children;
+      const headerIndex = children.findIndex((child) =>
+        isValidElement<PageProps>(child) && typeof child.props.overview?.appid === "number" &&
+        typeof child.props.className === "string" && child.props.className.split(" ").includes(appDetailsClasses.Header),
+      );
+      const header = children[headerIndex];
+      if (!isValidElement<PageProps>(header)) return rendered;
+      const appId = header.props.overview?.appid;
+      if (typeof appId !== "number") return rendered;
+
+      children[headerIndex] = (
+        <div key={BADGE_ELEMENT_KEY} style={{ position: "relative" }}>
+          {header}
+          <HeroBadges appId={appId} />
+        </div>
+      );
+      return rendered;
+    },
+  );
+
+  return routerHook.addPatch(APP_ROUTE, (route) => {
+    const original = route.children;
+    if (!isValidElement<{ renderFunc?: unknown }>(original) || typeof original.props.renderFunc !== "function") return route;
+    const render = original.props.renderFunc;
+    return {
+      ...route,
+      children: cloneElement(original, {
+        renderFunc(this: unknown, ...args: unknown[]) {
+          return patcher(args, Reflect.apply(render, this, args));
+        },
+      }),
+    };
+  });
+}
+
+function TagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+      <path d="M5.5 7A1.5 1.5 0 0 1 4 5.5 1.5 1.5 0 0 1 5.5 4 1.5 1.5 0 0 1 7 5.5 1.5 1.5 0 0 1 5.5 7M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4C2.9 2 2 2.9 2 4v7c0 .55.22 1.05.59 1.41l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.58l9-9c.37-.36.59-.86.59-1.42s-.23-1.06-.59-1.42z" />
+    </svg>
+  );
+}
+
+export default definePlugin(() => {
+  const hero = patchAppPage();
+  routerHook.addGlobalComponent(COVER_COMPONENT_NAME, CoverBadgeLayer);
+  return {
+    name: "PK Tags",
+    titleView: <div className={staticClasses.Title}>PK Tags</div>,
+    content: <SettingsPanel />,
+    icon: <TagIcon />,
+    onDismount() {
+      routerHook.removeGlobalComponent(COVER_COMPONENT_NAME);
+      routerHook.removePatch(APP_ROUTE, hero);
+    },
+  };
+});
