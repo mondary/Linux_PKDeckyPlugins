@@ -16,4 +16,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Mirror plugins to their branches
-        run: bash scripts/publish-plugin-branches.sh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/publish-plugin-branches.sh
