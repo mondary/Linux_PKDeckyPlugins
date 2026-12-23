@@ -5,6 +5,7 @@
   "api_version": 1,
   "publish": {
     "tags": ["battery", "hud", "overlay", "gamescope"],
-    "description": "Show the battery percentage in a corner of the screen while playing."
+    "description": "Show the battery percentage in a corner of the screen while playing.",
+    "image": "https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/main/plugins/pk-battery/docs/screenshot-battery.png"
   }
 }

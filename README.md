@@ -9,15 +9,20 @@ Plugins [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour S
 | **PK Tags** | `plugins/pk-tags` | Affiche tes collections Steam comme badges dans l'en-tête de la fiche jeu et sur les jaquettes de l'accueil et de la bibliothèque. Position (4 coins), forme (pilule, arrondi, rectangle, étiquette) et jaquettes configurables dans le panneau Decky. |
 | **PK Batterie** | `plugins/pk-battery` | Affiche le pourcentage réel de batterie dans un coin de l'écran pendant les jeux (overlay X11 composité par gamescope). Position, opacité et aperçu configurables ; couleur selon le niveau et l'état de charge. |
 
+Captures et détails dans le README de chaque plugin (`plugins/*/README.md`).
+
 ## Structure du dépôt
 
 ```text
 plugins/
-├── pk-tags/      # manifeste, backend Python, frontend React/TS, rollup, tsconfig
+├── pk-tags/      # manifeste, backend Python, frontend React/TS, rollup, tsconfig, pnpm-lock.yaml, docs/
 └── pk-battery/   # idem + renderer/renderer.py et tests/
+docs/store/       # guide de soumission au Decky Plugin Store et brouillons de PR
+scripts/          # miroir des plugins vers leurs branches pk-tags / pk-battery
 package.json      # workspaces npm (build / typecheck / tests)
-tsconfig.shared.json
 ```
+
+Chaque dossier `plugins/<nom>` est autonome (tsconfig, `LICENSE`, `pnpm-lock.yaml`, README, captures) pour pouvoir être publié tel quel.
 
 ## Développement
 
@@ -28,3 +33,10 @@ npm run build   # produit plugins/*/dist/index.js
 ```
 
 Un plugin installé sur un Deck vit dans `~/homebrew/plugins/<dossier>/` (manifeste `plugin.json`, `package.json`, `main.py`, `dist/`).
+
+## Decky Plugin Store
+
+Le store référence des sous-modules : chaque plugin est publié sur sa propre branche de ce dépôt
+(`pk-tags`, `pk-battery`, plugin à la racine), mise à jour par `scripts/publish-plugin-branches.sh`
+ou par le workflow `.github/workflows/publish-branches.yml` à chaque push sur `main`.
+Procédure et brouillons de PR : [docs/store/README.md](docs/store/README.md).

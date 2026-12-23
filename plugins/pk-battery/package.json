@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "description": "PK Batterie - show the battery percentage in a corner of the screen while playing.",
   "type": "module",
-  "private": true,
   "license": "MIT",
   "scripts": {
     "build": "rollup -c",
@@ -21,5 +20,6 @@
     "@types/react-dom": "19.1.1",
     "rollup": "4.63.2",
     "typescript": "5.9.3"
-  }
+  },
+  "author": "cmondary"
 }
