@@ -9,9 +9,21 @@ PK Batterie shows the real battery percentage in a corner of the screen while pl
 
 Rendering uses the SteamOS system `python3` and the system `libX11` / `libcairo` through `ctypes` (no bundled binary, no downloaded dependency).
 
-Screenshot:
+Feature previews (simulated overviews plus real captures):
 
+![Features overview](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-battery/docs/screenshot-overview.png)
+
+In-game capture:
 ![Battery pill in the top-left corner](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-battery/docs/screenshot-battery.png)
+
+Decky settings panel (simulated):
+![Battery settings](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-battery/docs/screenshot-settings.png)
+
+Four corners and colors (simulated):
+![Battery positions](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-battery/docs/screenshot-positions.png)
+
+Display modes (simulated):
+![Display modes](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-battery/docs/screenshot-display-modes.png)
 
 No equivalent plugin was found on the store at submission time (purely local, no network, no external resources).
 

@@ -2,6 +2,19 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.2] - 2026-12-23
+
+### Added
+
+- Captures d’écran des fonctionnalités pour le store : vue d’ensemble simulée, jaquettes Accueil, réglages Decky, positions et formes pour PK Tags ; réglages, quatre coins et modes d’affichage pour PK Batterie.
+- `plugin.json` : image du store basculée sur la vue d’ensemble.
+
+### Changed
+
+- PK Tags : version `0.3.3` (captures).
+- PK Batterie : version `1.1.5` (captures).
+- Documentation store et READMEs : toutes les fonctionnalités sont présentées avec captures réelles ou simulées.
+
 ## [2026.12.1] - 2026-12-23
 
 ### Added

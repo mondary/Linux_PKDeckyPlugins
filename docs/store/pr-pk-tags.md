@@ -7,10 +7,27 @@ PK Tags shows the user's own Steam collections as compact badges directly on the
 - supports dynamic Steam collections (filter-based);
 - settings in the QAM panel: header / Home covers / Library covers toggles, include Favorites, badge corner (4 positions) and badge shape (pill, rounded, square, tag).
 
-Screenshots:
+Feature previews (simulated overviews plus real captures):
 
+![Features overview](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-overview.png)
+
+Home covers (simulated):
+![Home covers](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-home.png)
+
+Library covers (real capture):
 ![Library covers](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-library.png)
+
+Game page header (real capture):
 ![Game page header](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-game.png)
+
+Decky settings panel (simulated):
+![Decky settings](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-settings.png)
+
+Four positions (simulated):
+![Badge positions](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-positions.png)
+
+Four shapes (simulated):
+![Badge shapes](https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/pk-tags/docs/screenshot-shapes.png)
 
 No equivalent plugin was found on the store at submission time (it is purely local, no network, no external resources).
 
