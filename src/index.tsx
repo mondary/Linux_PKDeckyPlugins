@@ -12,6 +12,7 @@ import {
 } from "@decky/ui";
 import { getAppCollections, getBadgeStyles, positions, shapes, updateBadgeSettings, useBadgeSettings } from "./badges";
 import { observeCoverBadges } from "./covers";
+import iconUrl from "../icon.png";
 
 const APP_ROUTE = "/library/app/:appid";
 const BADGE_ELEMENT_KEY = "decky-collection-badges";
@@ -183,12 +184,8 @@ function patchAppPage() {
   });
 }
 
-function TagIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">
-      <path d="M5.5 7A1.5 1.5 0 0 1 4 5.5 1.5 1.5 0 0 1 5.5 4 1.5 1.5 0 0 1 7 5.5 1.5 1.5 0 0 1 5.5 7M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4C2.9 2 2 2.9 2 4v7c0 .55.22 1.05.59 1.41l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.58l9-9c.37-.36.59-.86.59-1.42s-.23-1.06-.59-1.42z" />
-    </svg>
-  );
+function PluginIcon() {
+  return <img src={iconUrl} alt="" aria-hidden="true" draggable={false} style={{ width: "1em", height: "1em", objectFit: "contain", display: "block" }} />;
 }
 
 export default definePlugin(() => {
@@ -198,7 +195,7 @@ export default definePlugin(() => {
     name: "PK Tags",
     titleView: <div className={staticClasses.Title}>PK Tags</div>,
     content: <SettingsPanel />,
-    icon: <TagIcon />,
+    icon: <PluginIcon />,
     onDismount() {
       routerHook.removeGlobalComponent(COVER_COMPONENT_NAME);
       routerHook.removePatch(APP_ROUTE, hero);

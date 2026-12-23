@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.png" width="128" alt="Logo PK Tags"></p>
+
 # PK Tags
 
 Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : affiche tes collections Steam sous forme de badges directement sur l'interface.
