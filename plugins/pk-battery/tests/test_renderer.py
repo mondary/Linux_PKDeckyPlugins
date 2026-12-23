@@ -132,6 +132,14 @@ class SettingsTests(unittest.TestCase):
         )
 
 
+class FocusTests(unittest.TestCase):
+    def test_only_non_steam_app_ids_count_as_in_game(self):
+        self.assertFalse(renderer.in_game_from_focus(None))
+        self.assertFalse(renderer.in_game_from_focus(0))
+        self.assertFalse(renderer.in_game_from_focus(769))
+        self.assertTrue(renderer.in_game_from_focus(1361510))
+
+
 class DisplayModeTests(unittest.TestCase):
     def test_games_only_shows_in_game(self):
         self.assertTrue(renderer.visible_in_context("games", True))
