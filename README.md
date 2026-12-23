@@ -1,0 +1,31 @@
+# PK Batterie
+
+Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : affiche le pourcentage réel de batterie dans un coin de l'écran pendant les jeux.
+
+![Pourcentage de batterie dans un coin de l'écran](docs/screenshot-battery.png)
+
+## Fonctionnalités
+
+- Pourcentage de batterie dans un **coin de l'écran** pendant les jeux (overlay X11 transparent composité par gamescope, ne capture aucun clic).
+- Position au choix : 4 coins ; opacité réglable.
+- Couleur selon le niveau et l'état de charge : vert en charge, blanc, orange, rouge.
+- Reste masqué tant qu'aucun jeu n'a le focus ; bouton **Aperçu 10 secondes** dans le panneau Decky.
+- Lecture directe de la batterie via `/sys/class/power_supply` (aucune dépendance externe).
+- Le rendu utilise `python3` système et les bibliothèques `libX11`/`libcairo` fournies par SteamOS (via `ctypes`), sans binaire précompilé.
+
+## Installation
+
+Via le Decky Plugin Store (une fois publié), ou manuellement : télécharger le zip et l'installer depuis le menu Decky (Settings → Manual plugin install), ou copier le dossier dans `~/homebrew/plugins/pk-battery/` (avec `dist/` compilé et `renderer/`).
+
+## Développement
+
+```bash
+pnpm install
+pnpm run build      # produit dist/index.js
+pnpm run typecheck
+python3 -m unittest discover -s tests   # 24 tests du renderer
+```
+
+## Licence
+
+MIT — voir [LICENSE](LICENSE).
