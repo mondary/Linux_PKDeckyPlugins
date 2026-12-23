@@ -7,7 +7,8 @@ Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour St
 ## Fonctionnalités
 
 - Pourcentage de batterie dans un **coin de l'écran** pendant les jeux (overlay X11 transparent composité par gamescope, ne capture aucun clic).
-- Position au choix : 4 coins ; opacité réglable.
+- **Affichage** : dans les jeux uniquement, hors jeu (interface Steam) uniquement, ou partout ; activable/désactivable.
+- Position au choix : 4 coins (libellés courts avec flèches) ; opacité réglable.
 - Couleur selon le niveau et l'état de charge : vert en charge, blanc, orange, rouge.
 - Reste masqué tant qu'aucun jeu n'a le focus ; bouton **Aperçu 10 secondes** dans le panneau Decky.
 - Lecture directe de la batterie via `/sys/class/power_supply` (aucune dépendance externe).

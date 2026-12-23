@@ -5,10 +5,10 @@ type Position = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 type Shape = "pill" | "rounded" | "square" | "tag";
 
 export const positions: { data: Position; label: string }[] = [
-  { data: "top-left", label: "En haut à gauche" },
-  { data: "top-right", label: "En haut à droite" },
-  { data: "bottom-left", label: "En bas à gauche" },
-  { data: "bottom-right", label: "En bas à droite" },
+  { data: "top-left", label: "↖ Haut-gauche" },
+  { data: "top-right", label: "↗ Haut-droite" },
+  { data: "bottom-left", label: "↙ Bas-gauche" },
+  { data: "bottom-right", label: "↘ Bas-droite" },
 ];
 
 export const shapes: { data: Shape; label: string }[] = [
