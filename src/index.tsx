@@ -1,7 +1,9 @@
 import { cloneElement, isValidElement, useEffect, useRef, useState } from "react";
 import { definePlugin, routerHook } from "@decky/api";
 import {
+  ButtonItem,
   DropdownItem,
+  Navigation,
   PanelSection,
   PanelSectionRow,
   ToggleField,
@@ -125,6 +127,11 @@ function SettingsPanel() {
             const option = shapes.find(({ data: value }) => value === data);
             if (option) updateBadgeSettings({ shape: option.data });
           }} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ButtonItem layout="below" onClick={() => Navigation.NavigateToExternalWeb("https://ko-fi.com/pouark")}>
+          ☕ Soutenir sur Ko-fi
+        </ButtonItem>
       </PanelSectionRow>
     </PanelSection>
   );
