@@ -1,6 +1,6 @@
 <p align="center">
   <img src="icon.png" width="160" alt="Logo Linux_PKDeckyPlugins"><br>
-  version <strong>2026.12.2</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
+  version <strong>2026.12.3</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
 </p>
 
 # Linux_PKDeckyPlugins
@@ -23,6 +23,7 @@ plugins/
 ├── pk-tags/      # manifeste, backend Python, frontend React/TS, rollup, tsconfig, pnpm-lock.yaml, docs/
 └── pk-battery/   # idem + renderer.py et tests/
 docs/store/       # guide de soumission au Decky Plugin Store et brouillons de PR
+store/            # landing promotionnelle bilingue FR/EN
 scripts/          # miroir des plugins vers leurs branches pk-tags / pk-battery
 package.json      # workspaces npm (build / typecheck / tests)
 ```
@@ -45,3 +46,4 @@ Le store référence des sous-modules : chaque plugin est publié sur sa propre 
 (`pk-tags`, `pk-battery`, plugin à la racine), mise à jour par `scripts/publish-plugin-branches.sh`
 ou par le workflow `.github/workflows/publish-branches.yml` à chaque push sur `main`.
 Procédure et brouillons de PR : [docs/store/README.md](docs/store/README.md).
+Landing promotionnelle bilingue FR/EN : [store/index.html](store/index.html).

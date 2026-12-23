@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="assets/icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PK Decky Plugins — Collections et batterie pour Steam Deck</title>
+  <meta name="description" content="PK Tags et PK Batterie : deux plugins Decky Loader pour afficher tes collections Steam et le pourcentage de batterie sur Steam Deck.">
+  <meta property="og:title" content="PK Decky Plugins">
+  <meta property="og:description" content="Collections Steam en badges et pourcentage de batterie en jeu, directement sur Steam Deck.">
+  <meta property="og:image" content="screenshots/pk-tags-overview.png">
+  <script>
+    (function () {
+      var supported = ['fr', 'en'];
+      var saved = null;
+      try { saved = localStorage.getItem('pk-decky-lang'); } catch (e) {}
+      var lang = null;
+      if (saved && supported.indexOf(saved) !== -1) {
+        lang = saved;
+      } else {
+        var prefs = navigator.languages || [navigator.language || ''];
+        for (var i = 0; i < prefs.length; i++) {
+          var code = String(prefs[i]).toLowerCase().split('-')[0];
+          if (supported.indexOf(code) !== -1) { lang = code; break; }
+        }
+      }
+      if (!lang) lang = 'fr';
+      document.documentElement.lang = lang;
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #070b18;
+      --panel: rgba(17, 24, 48, 0.78);
+      --panel-strong: rgba(22, 31, 60, 0.92);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f3f6ff;
+      --muted: #a7b1cc;
+      --gold: #ffc915;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background:
+        radial-gradient(1100px 520px at 78% -10%, rgba(255, 201, 21, 0.12), transparent 60%),
+        radial-gradient(900px 600px at 12% 18%, rgba(72, 118, 255, 0.18), transparent 65%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { max-width: 100%; display: block; }
+    code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    html[lang="fr"] .lang-en, html[lang="en"] .lang-fr { display: none !important; }
+
+    header.top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 22px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; color: var(--muted); }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; background: rgba(255,255,255,0.04); }
+    .lang-switch button {
+      border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 700; font-size: 13px;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .lang-switch button[aria-pressed="true"] { background: var(--gold); color: #141414; }
+
+    .hero {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center;
+      padding: 34px 0 26px;
+    }
+    .eyebrow { color: var(--gold); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin: 0 0 10px; }
+    h1 { font-size: clamp(34px, 5.4vw, 58px); line-height: 1.04; margin: 0 0 16px; letter-spacing: -0.02em; }
+    h1 .gold { color: var(--gold); }
+    .lead { color: var(--muted); font-size: clamp(17px, 2vw, 20px); max-width: 56ch; margin: 0 0 24px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px;
+      font-weight: 800; font-size: 15px; border: 1px solid transparent; transition: transform .15s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: var(--gold); color: #141414; }
+    .btn-primary:hover { background: #ffd53d; }
+    .btn-ghost { border-color: var(--border); color: var(--text); background: rgba(255,255,255,0.04); }
+    .hero-art { position: relative; }
+    .hero-art img {
+      width: 100%; border-radius: var(--radius); border: 1px solid var(--border);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+
+    section { padding: 34px 0; }
+    h2 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 8px; letter-spacing: -0.01em; }
+    h3 { margin: 0 0 6px; font-size: 20px; }
+    .section-lead { color: var(--muted); margin: 0 0 22px; max-width: 72ch; }
+
+    .plugin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .plugin { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+    .plugin-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .plugin-head h3 { margin: 0; }
+    .badge { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; background: rgba(255, 201, 21, 0.14); color: var(--gold); border: 1px solid rgba(255, 201, 21, 0.35); padding: 4px 10px; border-radius: 999px; }
+    .plugin p { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+    .plugin > img { width: 100%; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px; }
+    .feature-list { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
+    .feature-list li + li { margin-top: 5px; }
+
+    .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    figure.card { margin: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    figure.card.wide { grid-column: 1 / -1; }
+    figure.card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+    figure.card figcaption { padding: 12px 16px; color: var(--muted); font-size: 14px; }
+    .tag-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .tag-head .badge { transform: translateY(-2px); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .feature { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .feature h3 { font-size: 17px; }
+    .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+    .feature .ico { font-size: 22px; margin-bottom: 10px; display: block; }
+
+    .install { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+    .install p { color: var(--muted); margin: 0 0 12px; }
+    .install h3 { margin-top: 0; }
+    .install h3 + p { margin-top: 0; }
+    pre {
+      margin: 0 0 14px; padding: 16px; border-radius: 12px; overflow-x: auto;
+      background: #050914; border: 1px solid rgba(255,255,255,0.08); color: #e8eeff;
+      font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .notice { border-left: 3px solid var(--gold); padding: 12px 16px; background: rgba(255, 201, 21, 0.06); border-radius: 0 12px 12px 0; color: var(--muted); font-size: 15px; }
+
+    footer { border-top: 1px solid var(--border); margin-top: 30px; padding: 26px 0 40px; color: var(--muted); font-size: 14px; }
+    footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+    footer a { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 14px; }
+      .plugin-grid { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .shots { grid-template-columns: 1fr; }
+      figure.card.wide { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><img src="assets/icon.png" alt=""> Linux_PKDeckyPlugins</div>
+      <div class="lang-switch" role="group" aria-label="Langue / Language">
+        <button type="button" data-setlang="fr" aria-pressed="true">FR</button>
+        <button type="button" data-setlang="en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div>
+          <p class="eyebrow lang-fr">Deux plugins Decky · Steam Deck &amp; Linux</p>
+          <p class="eyebrow lang-en">Two Decky plugins · Steam Deck &amp; Linux</p>
+          <h1 class="lang-fr">Tes collections et ta batterie,<br><span class="gold">toujours en vue.</span></h1>
+          <h1 class="lang-en">Your collections and battery,<br><span class="gold">always in view.</span></h1>
+          <p class="lead lang-fr">PK Tags transforme tes collections Steam en badges lisibles sur les jaquettes et les fiches jeu. PK Batterie affiche le vrai pourcentage de batterie dans un coin de l’écran pendant les parties.</p>
+          <p class="lead lang-en">PK Tags turns your Steam collections into readable badges on covers and game pages. PK Batterie shows the real battery percentage in a corner of the screen while you play.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/mondary/Linux_PKDeckyPlugins" data-fr="Voir sur GitHub" data-en="View on GitHub">Voir sur GitHub</a>
+            <a class="btn btn-ghost" href="https://ko-fi.com/pouark" data-fr="☕ Soutenir sur Ko-fi" data-en="☕ Support on Ko-fi">☕ Soutenir sur Ko-fi</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img src="screenshots/pk-tags-overview.png" alt="Aperçu des fonctionnalités de PK Tags" data-alt-fr="Aperçu des fonctionnalités de PK Tags" data-alt-en="PK Tags feature overview">
+        </div>
+      </div>
+
+      <section id="plugins">
+        <h2 class="lang-fr">Deux plugins, un seul dépôt</h2>
+        <h2 class="lang-en">Two plugins, one repository</h2>
+        <p class="section-lead lang-fr">Tous deux se configurent à la manette depuis le panneau Decky et restent 100 % locaux : aucune donnée ne quitte le Steam Deck.</p>
+        <p class="section-lead lang-en">Both are configured with the controller from the Decky panel and stay 100% local: no data leaves the Steam Deck.</p>
+
+        <div class="plugin-grid">
+          <article class="plugin">
+            <div class="plugin-head"><h3>PK Tags</h3><span class="badge">0.3.4</span></div>
+            <p class="lang-fr">Tes catégories Steam — unplayed, playing, play next, down, discard… — directement sur les jaquettes de l’accueil et de la bibliothèque, et dans l’en-tête de chaque fiche jeu.</p>
+            <p class="lang-en">Your Steam categories — unplayed, playing, play next, down, discard… — right on Home and Library covers, and in every game page header.</p>
+            <img src="screenshots/pk-tags-library.png" alt="Badges PK Tags dans la bibliothèque" data-alt-fr="Badges PK Tags sur les jaquettes de la bibliothèque" data-alt-en="PK Tags badges on Library covers" loading="lazy">
+            <ul class="feature-list">
+              <li class="lang-fr">Badges séparés pour Accueil, Bibliothèque et en-tête de fiche.</li>
+              <li class="lang-en">Independent badges for Home, Library, and game page headers.</li>
+              <li class="lang-fr">Position au choix : quatre coins ; forme : pilule, arrondi, rectangle ou étiquette.</li>
+              <li class="lang-en">Position: four corners; shape: pill, rounded, square, or tag.</li>
+              <li class="lang-fr">Collections dynamiques Steam prises en compte, Favoris inclus ou non.</li>
+              <li class="lang-en">Dynamic Steam collections supported, favorites optionally included.</li>
+            </ul>
+          </article>
+
+          <article class="plugin">
+            <div class="plugin-head"><h3>PK Batterie</h3><span class="badge">1.1.6</span></div>
+            <p class="lang-fr">Le pourcentage réel de batterie dans un coin de l’écran pendant les jeux, sans quitter la partie et sans capturer le focus du jeu.</p>
+            <p class="lang-en">The real battery percentage in a corner of the screen while gaming, without leaving the game or stealing its focus.</p>
+            <img src="screenshots/pk-battery-battery.png" alt="Pastille PK Batterie en jeu" data-alt-fr="Pastille de pourcentage de batterie PK Batterie en jeu" data-alt-en="PK Batterie percentage pill during gameplay" loading="lazy">
+            <ul class="feature-list">
+              <li class="lang-fr">Affichage : dans les jeux uniquement, hors jeu uniquement, ou partout.</li>
+              <li class="lang-en">Display: games only, outside games only, or everywhere.</li>
+              <li class="lang-fr">Quatre coins, opacité réglable, couleur selon le niveau et la charge.</li>
+              <li class="lang-en">Four corners, adjustable opacity, color by battery level and charging state.</li>
+              <li class="lang-fr">Aperçu de 10 secondes et lecture directe via <code>/sys/class/power_supply</code>.</li>
+              <li class="lang-en">10-second preview and direct reading through <code>/sys/class/power_supply</code>.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="pk-tags">
+        <div class="tag-head">
+          <h2>PK Tags</h2>
+          <span class="badge">0.3.4</span>
+        </div>
+        <p class="section-lead lang-fr">Tes collections Steam deviennent des badges, à l’endroit où tu regardes déjà : jaquettes et fiche jeu.</p>
+        <p class="section-lead lang-en">Your Steam collections become badges right where you already look: covers and game pages.</p>
+        <div class="shots">
+          <figure class="card wide">
+            <img src="screenshots/pk-tags-library.png" alt="Badges sur les jaquettes de la bibliothèque" data-alt-fr="Badges sur les jaquettes de la bibliothèque" data-alt-en="Badges on Library covers" loading="lazy">
+            <figcaption><span class="lang-fr">Jaquettes de la bibliothèque — capture réelle sur Steam Deck.</span><span class="lang-en">Library covers — real capture on Steam Deck.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-tags-home.png" alt="Badges sur les jaquettes de l’accueil" data-alt-fr="Badges sur les jaquettes de l’accueil" data-alt-en="Badges on Home covers" loading="lazy">
+            <figcaption><span class="lang-fr">Jaquettes de l’accueil — aperçu simulé.</span><span class="lang-en">Home covers — simulated preview.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-tags-game.png" alt="Badges dans l’en-tête de la fiche jeu" data-alt-fr="Badges dans l’en-tête de la fiche jeu" data-alt-en="Badges in the game page header" loading="lazy">
+            <figcaption><span class="lang-fr">En-tête de la fiche jeu — capture réelle sur Steam Deck.</span><span class="lang-en">Game page header — real capture on Steam Deck.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-tags-settings.png" alt="Réglages PK Tags dans le menu Decky" data-alt-fr="Réglages PK Tags dans le menu Decky" data-alt-en="PK Tags settings in the Decky menu" loading="lazy">
+            <figcaption><span class="lang-fr">Panneau Decky — aperçu simulé.</span><span class="lang-en">Decky panel — simulated preview.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-tags-positions.png" alt="Quatre positions de badge" data-alt-fr="Quatre positions de badge" data-alt-en="Four badge positions" loading="lazy">
+            <figcaption><span class="lang-fr">Quatre coins — aperçu simulé.</span><span class="lang-en">Four corners — simulated preview.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-tags-shapes.png" alt="Quatre formes de badge" data-alt-fr="Quatre formes de badge" data-alt-en="Four badge shapes" loading="lazy">
+            <figcaption><span class="lang-fr">Pilule, arrondi, rectangle, étiquette — aperçu simulé.</span><span class="lang-en">Pill, rounded, square, tag — simulated preview.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="pk-battery">
+        <div class="tag-head">
+          <h2>PK Batterie</h2>
+          <span class="badge">1.1.6</span>
+        </div>
+        <p class="section-lead lang-fr">Le niveau de batterie en un coup d’œil, superposé au jeu par un overlay X11 composité par gamescope.</p>
+        <p class="section-lead lang-en">Battery level at a glance, overlaid on the game through an X11 overlay composited by gamescope.</p>
+        <div class="shots">
+          <figure class="card wide">
+            <img src="screenshots/pk-battery-battery.png" alt="Pourcentage de batterie PK Batterie en jeu" data-alt-fr="Pourcentage de batterie PK Batterie en jeu" data-alt-en="PK Batterie battery percentage during gameplay" loading="lazy">
+            <figcaption><span class="lang-fr">En jeu — capture réelle sur Steam Deck.</span><span class="lang-en">In game — real capture on Steam Deck.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-battery-settings.png" alt="Réglages PK Batterie dans le menu Decky" data-alt-fr="Réglages PK Batterie dans le menu Decky" data-alt-en="PK Batterie settings in the Decky menu" loading="lazy">
+            <figcaption><span class="lang-fr">Panneau Decky — aperçu simulé.</span><span class="lang-en">Decky panel — simulated preview.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-battery-positions.png" alt="Quatre positions et couleurs de la pastille" data-alt-fr="Quatre positions et couleurs de la pastille" data-alt-en="Four pill positions and colors" loading="lazy">
+            <figcaption><span class="lang-fr">Quatre coins et couleurs selon la charge — aperçu simulé.</span><span class="lang-en">Four corners and charging colors — simulated preview.</span></figcaption>
+          </figure>
+          <figure class="card">
+            <img src="screenshots/pk-battery-display-modes.png" alt="Modes d’affichage PK Batterie" data-alt-fr="Modes d’affichage PK Batterie" data-alt-en="PK Batterie display modes" loading="lazy">
+            <figcaption><span class="lang-fr">Jeux uniquement, hors jeu, partout — aperçu simulé.</span><span class="lang-en">Games only, outside games, everywhere — simulated preview.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2 class="lang-fr">Pourquoi ces plugins</h2>
+        <h2 class="lang-en">Why these plugins</h2>
+        <div class="grid-3">
+          <div class="feature">
+            <span class="ico">🎮</span>
+            <h3 class="lang-fr">Pensés pour le Steam Deck</h3>
+            <h3 class="lang-en">Built for Steam Deck</h3>
+            <p class="lang-fr">Réglages à la manette dans le menu Decky, interface Big Picture, aucune dépendance externe à installer.</p>
+            <p class="lang-en">Controller-friendly settings in the Decky menu, Big Picture UI, no extra dependency to install.</p>
+          </div>
+          <div class="feature">
+            <span class="ico">🔒</span>
+            <h3 class="lang-fr">100 % local</h3>
+            <h3 class="lang-en">100% local</h3>
+            <p class="lang-fr">Les collections restent dans Steam et la batterie est lue dans le noyau. Rien n’est envoyé sur Internet.</p>
+            <p class="lang-en">Collections stay in Steam and battery data comes from the kernel. Nothing is sent over the Internet.</p>
+          </div>
+          <div class="feature">
+            <span class="ico">🧩</span>
+            <h3 class="lang-fr">Ouverts et modifiables</h3>
+            <h3 class="lang-en">Open and editable</h3>
+            <p class="lang-fr">Code source MIT sur GitHub, un dossier autonome par plugin et des captures documentées.</p>
+            <p class="lang-en">MIT source code on GitHub, one self-contained folder per plugin, and documented screenshots.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="install">
+        <h2 class="lang-fr">Installation</h2>
+        <h2 class="lang-en">Installation</h2>
+        <div class="install">
+          <h3 class="lang-fr">Via le Decky Plugin Store</h3>
+          <h3 class="lang-en">Through the Decky Plugin Store</h3>
+          <p class="lang-fr">Les deux plugins sont en cours de validation sur le store Decky (PR #1244 pour PK Batterie et #1245 pour PK Tags). Une fois publiés, cherche « PK Tags » ou « PK Batterie » dans l’onglet <strong>Explorer</strong> du menu Decky.</p>
+          <p class="lang-en">Both plugins are being reviewed for the Decky store (PR #1244 for PK Batterie and #1245 for PK Tags). Once published, search for “PK Tags” or “PK Batterie” in Decky’s <strong>Explorer</strong> tab.</p>
+          <h3 class="lang-fr">En attendant la publication</h3>
+          <h3 class="lang-en">Until they are published</h3>
+          <p class="lang-fr">Le dépôt GitHub contient les sources, les instructions de build et les branches prêtes pour le store. Tu peux aussi installer un dossier compilé dans <code>~/homebrew/plugins/</code> puis redémarrer Decky Loader.</p>
+          <p class="lang-en">The GitHub repository contains the sources, build instructions and store-ready branches. You can also copy a built folder into <code>~/homebrew/plugins/</code> and restart Decky Loader.</p>
+          <pre><code>git clone https://github.com/mondary/Linux_PKDeckyPlugins.git
+cd Linux_PKDeckyPlugins
+npm install
+npm run build</code></pre>
+          <p class="lang-fr">Détails complets et réglages : <a href="https://github.com/mondary/Linux_PKDeckyPlugins">github.com/mondary/Linux_PKDeckyPlugins</a>.</p>
+          <p class="lang-en">Full details and settings: <a href="https://github.com/mondary/Linux_PKDeckyPlugins">github.com/mondary/Linux_PKDeckyPlugins</a>.</p>
+        </div>
+        <div class="notice" style="margin-top:16px">
+          <span class="lang-fr">Les captures marquées « aperçu simulé » sont des maquettes ; les autres sont des captures réelles prises sur Steam Deck.</span>
+          <span class="lang-en">Screenshots marked “simulated preview” are mockups; the others are real captures taken on Steam Deck.</span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="row">
+        <div>
+          <a href="https://github.com/mondary/Linux_PKDeckyPlugins">GitHub</a>
+          &nbsp;·&nbsp;
+          <a href="https://ko-fi.com/pouark" data-fr="❤️ Soutenir sur Ko-fi" data-en="❤️ Support on Ko-fi">❤️ Soutenir sur Ko-fi</a>
+        </div>
+        <div>Linux_PKDeckyPlugins · <span class="lang-fr">version 2026.12.3</span><span class="lang-en">version 2026.12.3</span> · MIT</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-setlang]'));
+
+      function applyLang(lang) {
+        document.documentElement.lang = lang;
+        buttons.forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String(btn.getAttribute('data-setlang') === lang));
+        });
+        document.querySelectorAll('[data-fr][data-en]').forEach(function (el) {
+          var value = el.getAttribute('data-' + lang);
+          if (value !== null) el.textContent = value;
+        });
+        document.querySelectorAll('[data-alt-fr][data-alt-en]').forEach(function (el) {
+          var value = el.getAttribute('data-alt-' + lang);
+          if (value !== null) el.setAttribute('alt', value);
+        });
+        var titles = {
+          fr: 'PK Decky Plugins — Collections et batterie pour Steam Deck',
+          en: 'PK Decky Plugins — Collections and battery for Steam Deck'
+        };
+        document.title = titles[lang];
+        var desc = {
+          fr: 'PK Tags et PK Batterie : deux plugins Decky Loader pour afficher tes collections Steam et le pourcentage de batterie sur Steam Deck.',
+          en: 'PK Tags and PK Batterie: two Decky Loader plugins to show your Steam collections and battery percentage on Steam Deck.'
+        };
+        document.querySelector('meta[name="description"]').setAttribute('content', desc[lang]);
+        document.querySelector('meta[property="og:description"]').setAttribute('content', desc[lang]);
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var lang = btn.getAttribute('data-setlang');
+          applyLang(lang);
+          try { localStorage.setItem('pk-decky-lang', lang); } catch (e) {}
+        });
+      });
+
+      applyLang(document.documentElement.lang === 'en' ? 'en' : 'fr');
+    })();
+  </script>
+</body>
+</html>

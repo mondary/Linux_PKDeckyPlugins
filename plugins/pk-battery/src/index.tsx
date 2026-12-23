@@ -3,6 +3,7 @@ import {
   ButtonItem,
   DropdownItem,
   Field,
+  Navigation,
   PanelSection,
   PanelSectionRow,
   SliderField,
@@ -164,6 +165,11 @@ function BatteryPanel() {
           <Field label="Erreur" description={state.error} />
         </PanelSectionRow>
       ) : null}
+      <PanelSectionRow>
+        <ButtonItem layout="below" onClick={() => Navigation.NavigateToExternalWeb("https://ko-fi.com/pouark")}>
+          ☕ Soutenir sur Ko-fi
+        </ButtonItem>
+      </PanelSectionRow>
     </PanelSection>
   );
 }

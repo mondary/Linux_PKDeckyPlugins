@@ -4,6 +4,8 @@ Le store Decky (`Explorer` dans le QAM) est alimenté par le dépôt GitHub
 [SteamDeckHomebrew/decky-plugin-database](https://github.com/SteamDeckHomebrew/decky-plugin-database) :
 chaque plugin y est un **sous-module git** dans `plugins/<nom>`.
 
+La landing promotionnelle bilingue FR/EN du dépôt est dans `store/index.html`.
+
 Le monorepo reste la source de vérité ; chaque plugin est aussi publié sur **sa propre branche**
 du même dépôt (`pk-tags`, `pk-battery`), avec le plugin à la racine de la branche :
 

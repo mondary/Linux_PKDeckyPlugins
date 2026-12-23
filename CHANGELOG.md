@@ -2,6 +2,19 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.3] - 2026-12-23
+
+### Added
+
+- Landing promotionnelle bilingue FR/EN (`store/index.html`) : détection `navigator.language`, bascule manuelle, captures des deux plugins et lien de soutien Ko-fi.
+- Lien de soutien Ko-fi discret dans le panneau Decky de PK Tags et PK Batterie.
+
+### Changed
+
+- PK Tags : version `0.3.4` (lien de soutien).
+- PK Batterie : version `1.1.6` (lien de soutien).
+- README : version `2026.12.3` et référence à la landing promotionnelle.
+
 ## [2026.12.2] - 2026-12-23
 
 ### Added
