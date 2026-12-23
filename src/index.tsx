@@ -10,6 +10,7 @@ import {
   staticClasses,
 } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import iconUrl from "../icon.png";
 
 type Position = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 type Display = "games" | "outside" | "both";
@@ -167,17 +168,13 @@ function BatteryPanel() {
   );
 }
 
-function BatteryIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">
-      <path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z" />
-    </svg>
-  );
+function PluginIcon() {
+  return <img src={iconUrl} alt="" aria-hidden="true" draggable={false} style={{ width: "1em", height: "1em", objectFit: "contain", display: "block" }} />;
 }
 
 export default definePlugin(() => ({
   name: "PK Batterie",
   titleView: <div className={staticClasses.Title}>PK Batterie</div>,
   content: <BatteryPanel />,
-  icon: <BatteryIcon />,
+  icon: <PluginIcon />,
 }));
