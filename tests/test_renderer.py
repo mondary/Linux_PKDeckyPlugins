@@ -106,17 +106,21 @@ class SettingsTests(unittest.TestCase):
 
     def test_valid_fields_survive(self):
         cleaned = renderer.validate_settings(
-            {"enabled": False, "position": "bottom-left", "opacity": 0.5},
+            {"enabled": False, "display": "outside", "position": "bottom-left", "opacity": 0.5},
         )
         self.assertEqual(cleaned["enabled"], False)
+        self.assertEqual(cleaned["display"], "outside")
         self.assertEqual(cleaned["position"], "bottom-left")
         self.assertEqual(cleaned["opacity"], 0.5)
 
     def test_invalid_fields_fall_back_to_defaults(self):
         cleaned = renderer.validate_settings(
-            {"position": "middle", "opacity": 5, "enabled": "yes"},
+            {"display": "sometimes", "position": "middle", "opacity": 5, "enabled": "yes"},
         )
         self.assertEqual(cleaned, renderer.DEFAULT_SETTINGS)
+
+    def test_old_settings_without_display_default_to_games(self):
+        self.assertEqual(renderer.validate_settings({"enabled": True})["display"], "games")
 
     def test_boolean_opacity_is_rejected(self):
         self.assertEqual(renderer.valid_settings_fields({"opacity": True}), {})
@@ -128,14 +132,28 @@ class SettingsTests(unittest.TestCase):
         )
 
 
+class DisplayModeTests(unittest.TestCase):
+    def test_games_only_shows_in_game(self):
+        self.assertTrue(renderer.visible_in_context("games", True))
+        self.assertFalse(renderer.visible_in_context("games", False))
+
+    def test_outside_only_shows_outside_game(self):
+        self.assertFalse(renderer.visible_in_context("outside", True))
+        self.assertTrue(renderer.visible_in_context("outside", False))
+
+    def test_both_shows_everywhere(self):
+        self.assertTrue(renderer.visible_in_context("both", True))
+        self.assertTrue(renderer.visible_in_context("both", False))
+
+
 class MessageTests(unittest.TestCase):
     def test_full_message(self):
         message = renderer.parse_message(
-            '{"enabled": false, "position": "top-left", "opacity": 0.4}',
+            '{"enabled": false, "display": "both", "position": "top-left", "opacity": 0.4}',
         )
         self.assertEqual(
             message,
-            {"enabled": False, "position": "top-left", "opacity": 0.4},
+            {"enabled": False, "display": "both", "position": "top-left", "opacity": 0.4},
         )
 
     def test_preview_message(self):

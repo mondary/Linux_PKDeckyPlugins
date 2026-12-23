@@ -12,9 +12,11 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Position = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+type Display = "games" | "outside" | "both";
 type Battery = { percent: number; status: string } | null;
 type HudState = {
   enabled: boolean;
+  display: Display;
   position: Position;
   opacity: number;
   battery: Battery;
@@ -27,11 +29,31 @@ const setSettings = callable<[Record<string, unknown>], HudState>("set_settings"
 const previewHud = callable<[], HudState>("preview");
 
 const POSITIONS: { data: Position; label: string }[] = [
-  { data: "top-left", label: "En haut à gauche" },
-  { data: "top-right", label: "En haut à droite" },
-  { data: "bottom-left", label: "En bas à gauche" },
-  { data: "bottom-right", label: "En bas à droite" },
+  { data: "top-left", label: "↖ Haut-gauche" },
+  { data: "top-right", label: "↗ Haut-droite" },
+  { data: "bottom-left", label: "↙ Bas-gauche" },
+  { data: "bottom-right", label: "↘ Bas-droite" },
 ];
+
+const DISPLAY_MODES: { data: Display; label: string }[] = [
+  { data: "games", label: "Dans les jeux" },
+  { data: "outside", label: "Hors jeu" },
+  { data: "both", label: "Partout" },
+];
+
+// Steam's collapsed dropdown value column is narrow (~78px): show a short form.
+const DISPLAY_SHORT: Record<Display, string> = {
+  games: "Jeux",
+  outside: "Hors jeu",
+  both: "Partout",
+};
+
+const POSITION_ARROW: Record<Position, string> = {
+  "top-left": "↖",
+  "top-right": "↗",
+  "bottom-left": "↙",
+  "bottom-right": "↘",
+};
 
 const STATUS_LABELS: Record<string, string> = {
   Charging: "en charge",
@@ -86,10 +108,23 @@ function BatteryPanel() {
     <PanelSection title="Batterie en jeu">
       <PanelSectionRow>
         <ToggleField
-          label="Afficher pendant les jeux"
-          description="Pourcentage dans un coin de l’écran"
+          label="Activer le pourcentage"
+          description="Batterie dans un coin de l’écran"
           checked={state?.enabled ?? true}
           onChange={(enabled) => update({ enabled })}
+        />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <DropdownItem
+          label="Affichage"
+          menuLabel="Où afficher le pourcentage"
+          rgOptions={DISPLAY_MODES}
+          selectedOption={state?.display ?? "games"}
+          renderButtonValue={() => <span>{DISPLAY_SHORT[state?.display ?? "games"]}</span>}
+          onChange={({ data }) => {
+            const option = DISPLAY_MODES.find((candidate) => candidate.data === data);
+            if (option) update({ display: option.data });
+          }}
         />
       </PanelSectionRow>
       <PanelSectionRow>
@@ -98,6 +133,7 @@ function BatteryPanel() {
           menuLabel="Position du pourcentage"
           rgOptions={POSITIONS}
           selectedOption={state?.position ?? "top-right"}
+          renderButtonValue={() => <span style={{ fontSize: "1.2em" }}>{POSITION_ARROW[state?.position ?? "top-right"]}</span>}
           onChange={({ data }) => {
             const option = POSITIONS.find((candidate) => candidate.data === data);
             if (option) update({ position: option.data });

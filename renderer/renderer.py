@@ -15,11 +15,14 @@ validation) is unit tested; native X11/cairo calls live in Overlay and load
 lazily, so importing this module needs no X server.
 
 Protocol: the backend writes one JSON message per line on stdin:
-  {"enabled": true, "position": "top-right", "opacity": 0.85}
+  {"enabled": true, "display": "games", "position": "top-right", "opacity": 0.85}
   {"preview_seconds": 10}
 EOF on stdin (backend gone) makes the renderer exit. Battery and focus are
 polled locally; the window is repainted only when the displayed state
 changes.
+
+"display" picks where the pill appears: "games" (only while a game holds
+focus), "outside" (only while the Steam UI holds focus) or "both".
 """
 import ctypes
 import ctypes.util
@@ -31,7 +34,8 @@ import sys
 import time
 
 POSITIONS = ("top-left", "top-right", "bottom-left", "bottom-right")
-DEFAULT_SETTINGS = {"enabled": True, "position": "top-right", "opacity": 0.85}
+DISPLAY_MODES = ("games", "outside", "both")
+DEFAULT_SETTINGS = {"enabled": True, "display": "games", "position": "top-right", "opacity": 0.85}
 BATTERY_ROOT = "/sys/class/power_supply"
 STEAM_UI_APP_ID = 769  # steamwebhelper; never a playable app id
 FOCUS_POLL_SECONDS = 1.0
@@ -105,6 +109,8 @@ def valid_settings_fields(raw):
     out = {}
     if isinstance(raw.get("enabled"), bool):
         out["enabled"] = raw["enabled"]
+    if raw.get("display") in DISPLAY_MODES:
+        out["display"] = raw["display"]
     if raw.get("position") in POSITIONS:
         out["position"] = raw["position"]
     opacity = raw.get("opacity")
@@ -116,6 +122,13 @@ def valid_settings_fields(raw):
 def validate_settings(raw):
     """Full settings: defaults overridden by every valid field of raw."""
     return {**DEFAULT_SETTINGS, **valid_settings_fields(raw)}
+
+
+def visible_in_context(display, in_game):
+    """Whether the chosen display mode shows the pill in this focus state."""
+    if display == "both":
+        return True
+    return in_game if display == "games" else not in_game
 
 
 def parse_message(line):
@@ -496,7 +509,9 @@ def main():
 
         # No focus property (older gamescope): show whenever a session runs.
         in_game = focused is None or focused not in (0, STEAM_UI_APP_ID)
-        show = config["enabled"] and percent is not None and (now < preview_until or in_game)
+        show = config["enabled"] and percent is not None and (
+            now < preview_until or visible_in_context(config["display"], in_game)
+        )
         overlay.sync(show, pill_text(percent), level_color(percent, status),
                      config["position"], config["opacity"])
 
