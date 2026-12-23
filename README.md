@@ -16,7 +16,7 @@ Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour St
 
 ## Installation
 
-Via le Decky Plugin Store (une fois publié), ou manuellement : télécharger le zip et l'installer depuis le menu Decky (Settings → Manual plugin install), ou copier le dossier dans `~/homebrew/plugins/pk-battery/` (avec `dist/` compilé et `renderer/`).
+Via le Decky Plugin Store (une fois publié), ou manuellement : télécharger le zip et l'installer depuis le menu Decky (Settings → Manual plugin install), ou copier le dossier dans `~/homebrew/plugins/pk-battery/` (avec `dist/` compilé et `renderer.py`).
 
 ## Développement
 
@@ -24,7 +24,7 @@ Via le Decky Plugin Store (une fois publié), ou manuellement : télécharger le
 pnpm install
 pnpm run build      # produit dist/index.js
 pnpm run typecheck
-python3 -m unittest discover -s tests   # 24 tests du renderer
+python3 -m unittest discover -s tests   # 34 tests du renderer
 ```
 
 ## Licence
