@@ -4,7 +4,27 @@
 
 Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : affiche le pourcentage réel de batterie dans un coin de l'écran pendant les jeux.
 
+## Captures
+
+Vue d’ensemble (aperçu simulé) :
+
+![Vue d’ensemble des fonctionnalités PK Batterie](docs/screenshot-overview.png)
+
+### En jeu
+
 ![Pourcentage de batterie dans un coin de l'écran](docs/screenshot-battery.png)
+
+### Réglages Decky
+
+![Réglages PK Batterie dans le menu Decky (aperçu simulé)](docs/screenshot-settings.png)
+
+### Quatre coins et couleurs
+
+![Quatre positions et couleurs de la pastille (aperçu simulé)](docs/screenshot-positions.png)
+
+### Modes d’affichage
+
+![Modes d’affichage : jeux, hors jeu, partout (aperçu simulé)](docs/screenshot-display-modes.png)
 
 ## Fonctionnalités
 
