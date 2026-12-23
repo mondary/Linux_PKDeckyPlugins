@@ -146,6 +146,32 @@ class DisplayModeTests(unittest.TestCase):
         self.assertTrue(renderer.visible_in_context("both", False))
 
 
+class VisibilityTests(unittest.TestCase):
+    def test_disabled_hides_without_preview(self):
+        config = {"enabled": False, "display": "both"}
+        self.assertFalse(renderer.should_show(config, 50, True, 100.0, 0.0))
+
+    def test_preview_shows_even_when_disabled(self):
+        config = {"enabled": False, "display": "games"}
+        self.assertTrue(renderer.should_show(config, 50, False, 100.0, 105.0))
+
+    def test_preview_ends_after_deadline(self):
+        config = {"enabled": False, "display": "games"}
+        self.assertFalse(renderer.should_show(config, 50, False, 105.0, 105.0))
+
+    def test_enabled_respects_display_mode(self):
+        games = {"enabled": True, "display": "games"}
+        outside = {"enabled": True, "display": "outside"}
+        self.assertTrue(renderer.should_show(games, 50, True, 0.0, 0.0))
+        self.assertFalse(renderer.should_show(games, 50, False, 0.0, 0.0))
+        self.assertFalse(renderer.should_show(outside, 50, True, 0.0, 0.0))
+        self.assertTrue(renderer.should_show(outside, 50, False, 0.0, 0.0))
+
+    def test_missing_battery_hides_even_in_preview(self):
+        config = {"enabled": True, "display": "both"}
+        self.assertFalse(renderer.should_show(config, None, True, 0.0, 50.0))
+
+
 class MessageTests(unittest.TestCase):
     def test_full_message(self):
         message = renderer.parse_message(
