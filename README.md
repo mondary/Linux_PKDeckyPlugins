@@ -4,9 +4,33 @@
 
 Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : affiche tes collections Steam sous forme de badges directement sur l'interface.
 
+## Captures
+
+Vue d’ensemble (aperçu simulé) :
+
+![Vue d’ensemble des fonctionnalités PK Tags](docs/screenshot-overview.png)
+
+### Jaquettes de l’accueil
+
+![Badges sur les jaquettes de l’accueil (aperçu simulé)](docs/screenshot-home.png)
+
+### Jaquettes de la bibliothèque
+
 ![Badges sur les jaquettes de la bibliothèque](docs/screenshot-library.png)
 
+### En-tête de la fiche jeu
+
 ![Badges dans l'en-tête de la fiche jeu](docs/screenshot-game.png)
+
+### Réglages Decky
+
+![Réglages PK Tags dans le menu Decky (aperçu simulé)](docs/screenshot-settings.png)
+
+### Positions et formes
+
+![Quatre positions de badge (aperçu simulé)](docs/screenshot-positions.png)
+
+![Quatre formes de badge (aperçu simulé)](docs/screenshot-shapes.png)
 
 ## Fonctionnalités
 
