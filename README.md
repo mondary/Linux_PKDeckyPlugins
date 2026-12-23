@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.png" width="160" alt="Logo Linux_PKDeckyPlugins"></p>
+
 # Linux_PKDeckyPlugins
 
 Plugins [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck, tous préfixés `PK` pour apparaître côte à côte dans le menu Decky.

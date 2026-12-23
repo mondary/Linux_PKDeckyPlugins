@@ -1,6 +1,6 @@
 {
   "name": "pk-tags",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "PK Tags - show Steam collection badges in game page headers and on home/library covers.",
   "type": "module",
   "license": "MIT",

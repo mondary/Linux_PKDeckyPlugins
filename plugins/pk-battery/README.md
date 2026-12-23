@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.png" width="128" alt="Logo PK Batterie"></p>
+
 # PK Batterie
 
 Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : affiche le pourcentage réel de batterie dans un coin de l'écran pendant les jeux.
