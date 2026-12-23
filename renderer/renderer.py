@@ -124,6 +124,15 @@ def validate_settings(raw):
     return {**DEFAULT_SETTINGS, **valid_settings_fields(raw)}
 
 
+def in_game_from_focus(focused):
+    """Whether a focused-app id means a game (not Steam UI, desktop or unknown).
+
+    Hide when gamescope does not report the focused app: showing the pill
+    everywhere is worse than missing it on an unsupported compositor.
+    """
+    return focused not in (None, 0, STEAM_UI_APP_ID)
+
+
 def visible_in_context(display, in_game):
     """Whether the chosen display mode shows the pill in this focus state."""
     if display == "both":
@@ -326,6 +335,16 @@ class Overlay:
         self.mapped = False
         self._signature = None
         self.XFlush(self.dpy)
+        self._last_log = None
+
+    def _log_state(self, **state):
+        """Log focus/display transitions so visibility bugs are diagnosable."""
+        key = tuple(sorted(state.items()))
+        if key == self._last_log:
+            return
+        self._last_log = key
+        details = " ".join(f"{name}={value}" for name, value in state.items())
+        print(f"pk-battery: {time.strftime('%H:%M:%S')} {details}", file=sys.stderr, flush=True)
 
     def _bind(self):
         x11, cairo = self.x11, self.cairo
@@ -431,7 +450,7 @@ class Overlay:
             return
         self._signature = signature
         if show != self.mapped:
-            print(f"pk-battery: {'show' if show else 'hide'}", file=sys.stderr, flush=True)
+            print(f"pk-battery: {time.strftime('%H:%M:%S')} {'show' if show else 'hide'}", file=sys.stderr, flush=True)
         if not show:
             if self.mapped:
                 self.XUnmapWindow(self.dpy, self.win)
@@ -477,7 +496,9 @@ class Overlay:
         cairo.cairo_set_source_rgba(cr, 1, 1, 1, 0.16 * opacity)
         cairo.cairo_stroke(cr)
 
-        cairo.cairo_set_source_rgba(cr, *color, 1.0)
+        # The user-facing opacity covers the whole pill, including its text:
+        # keeping the text fully opaque made low opacity look like it did nothing.
+        cairo.cairo_set_source_rgba(cr, *color, opacity)
         cairo.cairo_move_to(
             cr,
             x + (w - extents.width) / 2 - extents.x_bearing,
@@ -522,9 +543,12 @@ def main():
                 focused = None
             next_focus = now + FOCUS_POLL_SECONDS
 
-        # No focus property (older gamescope): assume a game session is up.
-        in_game = focused is None or focused not in (0, STEAM_UI_APP_ID)
+        in_game = in_game_from_focus(focused)
         show = should_show(config, percent, in_game, now, preview_until)
+        overlay._log_state(
+            focused=focused, in_game=in_game, show=show,
+            display=config["display"], enabled=config["enabled"],
+        )
         overlay.sync(show, pill_text(percent), level_color(percent, status),
                      config["position"], config["opacity"])
 
@@ -545,10 +569,18 @@ def main():
                 if not message:
                     continue
                 preview = message.pop("preview_seconds", None)
+                previous = dict(config)
                 config.update({k: v for k, v in message.items() if k in DEFAULT_SETTINGS})
                 if preview is not None:
                     preview_until = time.monotonic() + preview
-                    print(f"pk-battery: preview {preview:g}s", file=sys.stderr, flush=True)
+                    print(f"pk-battery: {time.strftime('%H:%M:%S')} preview {preview:g}s", file=sys.stderr, flush=True)
+                if any(config[key] != previous[key] for key in DEFAULT_SETTINGS):
+                    print(
+                        f"pk-battery: {time.strftime('%H:%M:%S')} settings "
+                        f"display={config['display']} enabled={config['enabled']} "
+                        f"position={config['position']} opacity={config['opacity']}",
+                        file=sys.stderr, flush=True,
+                    )
 
     if overlay is not None and overlay.mapped:
         overlay.XUnmapWindow(overlay.dpy, overlay.win)
