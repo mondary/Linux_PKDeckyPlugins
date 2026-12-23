@@ -1,0 +1,10 @@
+{
+  "name": "PK Batterie",
+  "author": "cmondary",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["battery", "hud", "overlay", "gamescope"],
+    "description": "Show the battery percentage in a corner of the screen while playing."
+  }
+}

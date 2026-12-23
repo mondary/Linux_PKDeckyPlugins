@@ -1,0 +1,14 @@
+{
+  "name": "steam-deck-decky-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:pk-battery": "python3 -m unittest discover -s plugins/pk-battery/tests",
+    "check": "npm run typecheck && npm run test:pk-battery"
+  },
+  "workspaces": [
+    "plugins/*"
+  ]
+}

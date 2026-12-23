@@ -1,0 +1,10 @@
+{
+  "name": "PK Tags",
+  "author": "cmondary",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["collections", "badges", "library", "tags"],
+    "description": "Show your Steam collections as badges in game page headers and on home/library covers."
+  }
+}
