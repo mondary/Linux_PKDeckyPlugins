@@ -1,0 +1,11 @@
+{
+  "name": "PK Galerie",
+  "author": "cmondary",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["gallery", "screenshots", "store", "game-page"],
+    "description": "Show the Steam store screenshot gallery directly on the game page, above the tabs.",
+    "image": "https://raw.githubusercontent.com/mondary/Linux_PKDeckyPlugins/main/plugins/pk-galerie/docs/screenshot-overview.png"
+  }
+}
