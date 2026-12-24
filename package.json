@@ -1,6 +1,6 @@
 {
   "name": "pk-galerie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PK Galerie - show the Steam store screenshot gallery directly on the game page.",
   "type": "module",
   "license": "MIT",
