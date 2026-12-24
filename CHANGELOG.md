@@ -2,6 +2,20 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.4] - 2026-12-24
+
+### Added
+
+- Nouveau plugin **PK Galerie** : galerie de captures du magasin Steam directement sur la fiche du jeu, sous le bouton Installer et avant les onglets.
+- Galerie plein écran avec navigation Précédent / Suivant / Fermer depuis chaque vignette ou « Voir tout ».
+- Réglages Decky : activer/désactiver la galerie, choisir 4, 6 ou 8 vignettes visibles, et lien de soutien Ko-fi.
+- Branche de publication `pk-galerie` ajoutée au miroir des plugins.
+
+### Changed
+
+- Landing promotionnelle, READMEs FR/EN et workspace npm mis à jour pour trois plugins.
+- Version du dépôt : `2026.12.4`.
+
 ## [2026.12.3] - 2026-12-23
 
 ### Added

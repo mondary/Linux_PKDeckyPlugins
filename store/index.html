@@ -160,12 +160,12 @@
     <main>
       <div class="hero">
         <div>
-          <p class="eyebrow lang-fr">Deux plugins Decky · Steam Deck &amp; Linux</p>
-          <p class="eyebrow lang-en">Two Decky plugins · Steam Deck &amp; Linux</p>
+          <p class="eyebrow lang-fr">Trois plugins Decky · Steam Deck &amp; Linux</p>
+          <p class="eyebrow lang-en">Three Decky plugins · Steam Deck &amp; Linux</p>
           <h1 class="lang-fr">Tes collections et ta batterie,<br><span class="gold">toujours en vue.</span></h1>
           <h1 class="lang-en">Your collections and battery,<br><span class="gold">always in view.</span></h1>
-          <p class="lead lang-fr">PK Tags transforme tes collections Steam en badges lisibles sur les jaquettes et les fiches jeu. PK Batterie affiche le vrai pourcentage de batterie dans un coin de l’écran pendant les parties.</p>
-          <p class="lead lang-en">PK Tags turns your Steam collections into readable badges on covers and game pages. PK Batterie shows the real battery percentage in a corner of the screen while you play.</p>
+          <p class="lead lang-fr">PK Tags transforme tes collections Steam en badges lisibles sur les jaquettes et les fiches jeu. PK Batterie affiche le vrai pourcentage de batterie dans un coin de l’écran pendant les parties. PK Galerie place les captures du magasin directement sous le bouton Installer.</p>
+          <p class="lead lang-en">PK Tags turns your Steam collections into readable badges on covers and game pages. PK Batterie shows the real battery percentage in a corner of the screen while you play. PK Galerie puts the store screenshots directly under the Install button.</p>
           <div class="cta">
             <a class="btn btn-primary" href="https://github.com/mondary/Linux_PKDeckyPlugins" data-fr="Voir sur GitHub" data-en="View on GitHub">Voir sur GitHub</a>
             <a class="btn btn-ghost" href="https://ko-fi.com/pouark" data-fr="☕ Soutenir sur Ko-fi" data-en="☕ Support on Ko-fi">☕ Soutenir sur Ko-fi</a>
@@ -177,10 +177,10 @@
       </div>
 
       <section id="plugins">
-        <h2 class="lang-fr">Deux plugins, un seul dépôt</h2>
-        <h2 class="lang-en">Two plugins, one repository</h2>
-        <p class="section-lead lang-fr">Tous deux se configurent à la manette depuis le panneau Decky et restent 100 % locaux : aucune donnée ne quitte le Steam Deck.</p>
-        <p class="section-lead lang-en">Both are configured with the controller from the Decky panel and stay 100% local: no data leaves the Steam Deck.</p>
+        <h2 class="lang-fr">Trois plugins, un seul dépôt</h2>
+        <h2 class="lang-en">Three plugins, one repository</h2>
+        <p class="section-lead lang-fr">Tous se configurent à la manette depuis le panneau Decky et restent 100 % locaux : aucune donnée personnelle ne quitte le Steam Deck.</p>
+        <p class="section-lead lang-en">All are configured with the controller from the Decky panel and stay 100% local: no personal data leaves the Steam Deck.</p>
 
         <div class="plugin-grid">
           <article class="plugin">
@@ -210,6 +210,21 @@
               <li class="lang-en">Four corners, adjustable opacity, color by battery level and charging state.</li>
               <li class="lang-fr">Aperçu de 10 secondes et lecture directe via <code>/sys/class/power_supply</code>.</li>
               <li class="lang-en">10-second preview and direct reading through <code>/sys/class/power_supply</code>.</li>
+            </ul>
+          </article>
+
+          <article class="plugin">
+            <div class="plugin-head"><h3>PK Galerie</h3><span class="badge">0.1.0</span></div>
+            <p class="lang-fr">Les captures officielles du magasin Steam directement sur la fiche du jeu, sous le bouton Installer et avant les onglets. Plus besoin d’ouvrir « Informations sur le jeu » puis la page du magasin.</p>
+            <p class="lang-en">Official Steam store screenshots right on the game page, under the Install button and before the tabs. No more detour through Game Info and the store page.</p>
+            <img src="screenshots/pk-galerie-gallery.png" alt="Galerie PK Galerie sur la fiche jeu" data-alt-fr="Galerie PK Galerie sous le bouton Installer sur la fiche jeu" data-alt-en="PK Galerie screenshot strip under the Install button on a game page" loading="lazy">
+            <ul class="feature-list">
+              <li class="lang-fr">Bande de vignettes juste sous le bouton Installer / Reprendre / Jouer.</li>
+              <li class="lang-en">Thumbnail strip right under the Install / Resume / Play button.</li>
+              <li class="lang-fr">Galerie plein écran avec Précédent, Suivant et Fermer.</li>
+              <li class="lang-en">Fullscreen gallery with Previous, Next and Close.</li>
+              <li class="lang-fr">Réglages Decky : activer/désactiver et choisir 4, 6 ou 8 vignettes.</li>
+              <li class="lang-en">Decky settings: enable/disable and choose 4, 6 or 8 thumbnails.</li>
             </ul>
           </article>
         </div>
@@ -277,6 +292,21 @@
         </div>
       </section>
 
+      <section id="pk-galerie">
+        <div class="tag-head">
+          <h2>PK Galerie</h2>
+          <span class="badge">0.1.0</span>
+        </div>
+        <p class="section-lead lang-fr">La galerie du magasin Steam là où tu en as besoin : sur la fiche du jeu, sans quitter la bibliothèque.</p>
+        <p class="section-lead lang-en">The Steam store gallery where you need it: on the game page, without leaving your library.</p>
+        <div class="shots">
+          <figure class="card wide">
+            <img src="screenshots/pk-galerie-gallery.png" alt="Galerie PK Galerie sur la fiche jeu" data-alt-fr="Galerie PK Galerie sous le bouton Installer sur la fiche jeu" data-alt-en="PK Galerie screenshot strip under the Install button on a game page" loading="lazy">
+            <figcaption><span class="lang-fr">Bande de captures sous le bouton Reprendre et avant les onglets — capture réelle sur Steam Deck.</span><span class="lang-en">Screenshot strip under the Resume button and before the tabs — real capture on Steam Deck.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section id="features">
         <h2 class="lang-fr">Pourquoi ces plugins</h2>
         <h2 class="lang-en">Why these plugins</h2>
@@ -338,7 +368,7 @@ npm run build</code></pre>
           &nbsp;·&nbsp;
           <a href="https://ko-fi.com/pouark" data-fr="❤️ Soutenir sur Ko-fi" data-en="❤️ Support on Ko-fi">❤️ Soutenir sur Ko-fi</a>
         </div>
-        <div>Linux_PKDeckyPlugins · <span class="lang-fr">version 2026.12.3</span><span class="lang-en">version 2026.12.3</span> · MIT</div>
+        <div>Linux_PKDeckyPlugins · <span class="lang-fr">version 2026.12.4</span><span class="lang-en">version 2026.12.4</span> · MIT</div>
       </div>
     </footer>
   </div>

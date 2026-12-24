@@ -7,7 +7,7 @@ chaque plugin y est un **sous-module git** dans `plugins/<nom>`.
 La landing promotionnelle bilingue FR/EN du dépôt est dans `store/index.html`.
 
 Le monorepo reste la source de vérité ; chaque plugin est aussi publié sur **sa propre branche**
-du même dépôt (`pk-tags`, `pk-battery`), avec le plugin à la racine de la branche :
+du même dépôt (`pk-tags`, `pk-battery`, `pk-galerie`), avec le plugin à la racine de la branche :
 
 - `scripts/publish-plugin-branches.sh` (lancé à la main ou par le workflow
   `.github/workflows/publish-branches.yml` à chaque push sur `main`) recrée les branches
@@ -48,7 +48,7 @@ Puis pareil avec `plugins/pk-battery` / `pk-battery` / `pr-pk-battery.md`.
 ## Mettre à jour un plugin
 
 1. Modifier le code dans `plugins/<nom>`, **bump de `version` dans `package.json`**,
-   commit + push sur `main` (le workflow met à jour la branche `pk-tags` / `pk-battery`).
+   commit + push sur `main` (le workflow met à jour la branche `pk-tags` / `pk-battery` / `pk-galerie`).
 2. Dans le fork de `decky-plugin-database` :
 
 ```bash
