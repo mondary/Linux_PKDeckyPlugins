@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 export type GallerySettings = {
   enabled: boolean;
   visibleCount: number;
+  autoInfoTab: boolean;
 };
 
 export const countOptions: { data: number; label: string }[] = [
@@ -11,8 +12,8 @@ export const countOptions: { data: number; label: string }[] = [
   { data: 8, label: "8 vignettes" },
 ];
 
-const defaults: GallerySettings = { enabled: true, visibleCount: 6 };
-const storageKey = "pk-galerie.settings.v1";
+const defaults: GallerySettings = { enabled: true, visibleCount: 6, autoInfoTab: true };
+const storageKey = "pk-galerie.settings.v2";
 const listeners = new Set<() => void>();
 
 function readSettings(): GallerySettings {
@@ -24,6 +25,7 @@ function readSettings(): GallerySettings {
     const count = "visibleCount" in parsed ? parsed.visibleCount : undefined;
     return {
       enabled: "enabled" in parsed && typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
+      autoInfoTab: "autoInfoTab" in parsed && typeof parsed.autoInfoTab === "boolean" ? parsed.autoInfoTab : defaults.autoInfoTab,
       visibleCount: countOptions.find((option) => option.data === count)?.data ?? defaults.visibleCount,
     };
   } catch {

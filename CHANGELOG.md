@@ -2,6 +2,19 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.6] - 2026-12-24
+
+### Added
+
+- PK Galerie : ouverture automatique de l’onglet « Informations sur le jeu » à l’ouverture d’une fiche jeu, avec option dans les réglages Decky.
+
+### Changed
+
+- PK Galerie : galerie compacte sur une ligne sous le bouton Jouer/Installer, avec vignettes 16:9 non tronquées et rangée Steam Cloud masquée pour laisser la galerie et les onglets visibles au-dessus de la barre Steam.
+- PK Galerie : diaporama plein écran fixe au-dessus de la barre Steam, centré, avec commandes Précédent / Suivant / Fermer.
+- PK Galerie : version `0.1.2`.
+- Version du dépôt : `2026.12.6`.
+
 ## [2026.12.5] - 2026-12-24
 
 ### Fixed
