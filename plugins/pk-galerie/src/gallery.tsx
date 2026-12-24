@@ -7,8 +7,60 @@ import { useGallerySettings } from "./settings";
 type Screenshot = { thumbnail: string; full: string };
 type GalleryResponse = { ok: boolean; screenshots: Screenshot[]; error?: string };
 type InsertionPoint = { container: HTMLElement; before: HTMLElement };
+type NavNode = {
+  m_element?: Element | null;
+  m_Parent?: NavNode | null;
+  m_rgChildren?: NavNode[];
+  m_nDepth?: number;
+  AddChild?: (node: NavNode) => void;
+  RemoveChild?: (node: NavNode) => void;
+  EnsureChildrenSorted?: (force?: boolean) => void;
+};
 
 const getGallery = callable<[number], GalleryResponse>("get_gallery");
+const GALLERY_FOCUSABLE = ".pk-galerie-more, .pk-galerie-thumb";
+
+// A portal keeps the gallery's React position under the game page stack, but
+// Steam's D-pad tree follows React context. Move these focus nodes under the
+// play/tab panel so they are reachable before the tabs instead of at page end.
+function adoptGalleryFocusNodes(container: HTMLElement, scope: HTMLElement): boolean {
+  const controller = (window as unknown as { FocusNavController?: { GetActiveNavTree?: () => { m_Root?: NavNode } } }).FocusNavController;
+  const root = controller?.GetActiveNavTree?.()?.m_Root;
+  if (!root) return false;
+  const nodes: NavNode[] = [];
+  let parent: NavNode | null = null;
+  const stack: NavNode[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop() as NavNode;
+    nodes.push(node);
+    if (node.m_element === container) parent = node;
+    const children = node.m_rgChildren;
+    if (children) {
+      for (let index = children.length - 1; index >= 0; index--) stack.push(children[index]);
+    }
+  }
+  if (!parent) return false;
+  const elements = Array.from(scope.querySelectorAll<HTMLElement>(GALLERY_FOCUSABLE));
+  if (elements.length === 0) return false;
+  let changed = false;
+  let complete = true;
+  for (const element of elements) {
+    const node = nodes.find((candidate) => candidate.m_element === element);
+    if (!node) {
+      complete = false;
+      continue;
+    }
+    if (node.m_Parent === parent) continue;
+    const previous = node.m_Parent;
+    if (previous?.m_rgChildren?.includes(node)) previous.RemoveChild?.(node);
+    node.m_Parent = parent;
+    node.m_nDepth = (parent.m_nDepth ?? 0) + 1;
+    if (!parent.m_rgChildren?.includes(node)) parent.AddChild?.(node);
+    changed = true;
+  }
+  if (changed) parent.EnsureChildrenSorted?.(true);
+  return complete;
+}
 const PLAY_BUTTON = /^(installer|jouer|play|stop|arrêter|arreter|reprendre|lancer|pause|mettre en pause)\b/i;
 const focusStyle = `
   .pk-galerie-focus { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 8px; }
@@ -149,6 +201,27 @@ export function GalleryHost({ appId }: { appId: number }) {
     slot.className = "pk-galerie-slot";
     slot.style.width = "100%";
     let scheduled = false;
+    let adoptionTimer: number | undefined;
+    let adoptionContainer: HTMLElement | null = null;
+
+    const adopt = () => {
+      const container = adoptionContainer ?? slot.parentElement;
+      if (!container || !slot.isConnected) return false;
+      adoptionContainer = container;
+      const complete = adoptGalleryFocusNodes(container, slot);
+      if (complete && adoptionTimer !== undefined) {
+        window.clearInterval(adoptionTimer);
+        adoptionTimer = undefined;
+      }
+      return complete;
+    };
+    const ensureAdoption = (container: HTMLElement) => {
+      adoptionContainer = container;
+      const complete = adopt();
+      if (!complete && adoptionTimer === undefined) {
+        adoptionTimer = window.setInterval(adopt, 200);
+      }
+    };
 
     const sync = () => {
       const point = findInsertionPoint(scope);
@@ -156,6 +229,7 @@ export function GalleryHost({ appId }: { appId: number }) {
       if (slot.parentElement !== point.container || slot.nextSibling !== point.before) {
         point.container.insertBefore(slot, point.before);
       }
+      ensureAdoption(point.container);
       setTarget((current) => { return current === slot ? current : slot; });
     };
     const observer = new MutationObserver(() => {
@@ -168,6 +242,7 @@ export function GalleryHost({ appId }: { appId: number }) {
     observer.observe(scope, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
+      if (adoptionTimer !== undefined) window.clearInterval(adoptionTimer);
       slot.remove();
       setTarget(null);
     };

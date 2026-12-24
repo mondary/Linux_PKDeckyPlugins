@@ -2,6 +2,14 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.5] - 2026-12-24
+
+### Fixed
+
+- PK Galerie : les vignettes et le bouton « Voir tout » suivent désormais l’ordre de navigation Steam avant les onglets de la fiche jeu, au lieu d’être atteignables seulement en bas de page.
+- PK Galerie : version `0.1.1`.
+- Version du dépôt : `2026.12.5`.
+
 ## [2026.12.4] - 2026-12-24
 
 ### Added

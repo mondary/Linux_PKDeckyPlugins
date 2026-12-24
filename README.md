@@ -1,6 +1,6 @@
 <p align="center">
   <img src="icon.png" width="160" alt="Logo Linux_PKDeckyPlugins"><br>
-  version <strong>2026.12.4</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
+  version <strong>2026.12.5</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
 </p>
 
 # Linux_PKDeckyPlugins
