@@ -1,13 +1,13 @@
 import { callable } from "@decky/api";
-import { Focusable, showModal, type ShowModalResult } from "@decky/ui";
+import { Focusable, GamepadButton, getGamepadNavigationTrees, showModal, type ShowModalResult } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useGallerySettings } from "./settings";
 
 type Screenshot = { thumbnail: string; full: string };
 type GalleryResponse = { ok: boolean; screenshots: Screenshot[]; error?: string };
 type InsertionPoint = { container: HTMLElement; before: HTMLElement };
+type NavTree = { id?: string; m_ID?: string; m_Root?: NavNode };
 type NavNode = {
   m_element?: Element | null;
   m_Parent?: NavNode | null;
@@ -19,31 +19,25 @@ type NavNode = {
 };
 
 const getGallery = callable<[number], GalleryResponse>("get_gallery");
-const GALLERY_FOCUSABLE = ".pk-galerie-more, .pk-galerie-thumb";
+const GALLERY_ROW = ".pk-galerie-row";
 const INFO_TAB = /informations?\s+sur\s+le\s+jeu|game\s+info/i;
 const PLAY_BUTTON = /^(installer|jouer|play|stop|arrêter|arreter|reprendre|lancer|pause|mettre en pause)\b/i;
 const focusStyle = `
   .pk-galerie-focus { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 8px; }
+  .pk-galerie-viewer:focus { outline: none !important; }
 `;
-const galleryModalButton: CSSProperties = {
-  minWidth: "120px",
-  padding: "10px 18px",
-  borderRadius: "10px",
-  border: "1px solid rgba(255,255,255,0.18)",
-  background: "rgba(255,255,255,0.12)",
-  fontSize: "15px",
-  fontWeight: 600,
-  textAlign: "center",
-  boxSizing: "border-box",
-};
 
 // A portal keeps the gallery's React position under the game page stack, but
-// Steam's D-pad tree follows React context. Move these focus nodes under the
-// play/tab panel so they are reachable before the tabs instead of at page end.
+// Steam's D-pad tree follows React context. Move the gallery row (and its
+// nested thumbnails) under the play/tab panel as one vertical child: left/right
+// navigate inside the row, down exits to the tabs.
 function adoptGalleryFocusNodes(container: HTMLElement, scope: HTMLElement): boolean {
-  const controller = (window as unknown as { FocusNavController?: { GetActiveNavTree?: () => { m_Root?: NavNode } } }).FocusNavController;
-  const root = controller?.GetActiveNavTree?.()?.m_Root;
+  const trees = (getGamepadNavigationTrees() ?? []) as NavTree[];
+  const tree = trees.find((candidate) => (candidate.id ?? candidate.m_ID) === "GamepadUI_Full_Root");
+  const root = tree?.m_Root;
   if (!root) return false;
+  const row = scope.querySelector<HTMLElement>(GALLERY_ROW);
+  if (!row) return false;
   const nodes: NavNode[] = [];
   let parent: NavNode | null = null;
   const stack: NavNode[] = [root];
@@ -57,26 +51,16 @@ function adoptGalleryFocusNodes(container: HTMLElement, scope: HTMLElement): boo
     }
   }
   if (!parent) return false;
-  const elements = Array.from(scope.querySelectorAll<HTMLElement>(GALLERY_FOCUSABLE));
-  if (elements.length === 0) return false;
-  let changed = false;
-  let complete = true;
-  for (const element of elements) {
-    const node = nodes.find((candidate) => candidate.m_element === element);
-    if (!node) {
-      complete = false;
-      continue;
-    }
-    if (node.m_Parent === parent) continue;
-    const previous = node.m_Parent;
-    if (previous?.m_rgChildren?.includes(node)) previous.RemoveChild?.(node);
-    node.m_Parent = parent;
-    node.m_nDepth = (parent.m_nDepth ?? 0) + 1;
-    if (!parent.m_rgChildren?.includes(node)) parent.AddChild?.(node);
-    changed = true;
-  }
-  if (changed) parent.EnsureChildrenSorted?.(true);
-  return complete;
+  const node = nodes.find((candidate) => candidate.m_element === row);
+  if (!node) return false;
+  if (node.m_Parent === parent) return true;
+  const previous = node.m_Parent;
+  if (previous?.m_rgChildren?.includes(node)) previous.RemoveChild?.(node);
+  node.m_Parent = parent;
+  node.m_nDepth = (parent.m_nDepth ?? 0) + 1;
+  if (!parent.m_rgChildren?.includes(node)) parent.AddChild?.(node);
+  parent.EnsureChildrenSorted?.(true);
+  return true;
 }
 
 function findInsertionPoint(scope: Element): InsertionPoint | null {
@@ -103,13 +87,19 @@ function fixModalOverlay(doc: Document): boolean {
   overlay.style.position = "fixed";
   overlay.style.inset = "0";
   overlay.style.zIndex = "9000";
+  overlay.style.background = "#000";
   const content = overlay.querySelector<HTMLElement>(".ModalOverlayContent.active");
   if (content) {
     content.style.display = "flex";
     content.style.alignItems = "center";
     content.style.justifyContent = "center";
-    content.style.padding = "12px";
+    content.style.width = "100vw";
+    content.style.height = "100vh";
+    content.style.padding = "0";
+    content.style.margin = "0";
+    content.style.background = "#000";
     content.style.boxSizing = "border-box";
+    content.style.overflow = "hidden";
   }
   return true;
 }
@@ -131,30 +121,45 @@ function GalleryModal({ shots, initialIndex, onClose, doc }: { shots: Screenshot
   const move = (delta: number) => setIndex((current) => (current + delta + shots.length) % shots.length);
   useEffect(() => {
     const targetDoc = doc ?? document;
-    if (fixModalOverlay(targetDoc)) return undefined;
-    const timer = window.setInterval(() => {
-      if (fixModalOverlay(targetDoc)) window.clearInterval(timer);
-    }, 30);
-    return () => window.clearInterval(timer);
-  }, [doc]);
+    let timer: number | undefined;
+    if (!fixModalOverlay(targetDoc)) {
+      timer = window.setInterval(() => {
+        if (fixModalOverlay(targetDoc) && timer !== undefined) window.clearInterval(timer);
+      }, 30);
+    }
+    const view = targetDoc.defaultView;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
+      else if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
+      else if (event.key === "Escape") { event.preventDefault(); onClose(); }
+    };
+    view?.addEventListener("keydown", onKey);
+    return () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      view?.removeEventListener("keydown", onKey);
+    };
+  }, [doc, onClose, shots.length]);
+  const handleButton = (event: CustomEvent<{ button: GamepadButton }>) => {
+    const button = event.detail?.button;
+    if (button === GamepadButton.DIR_LEFT) { event.preventDefault(); event.stopPropagation(); move(-1); }
+    else if (button === GamepadButton.DIR_RIGHT) { event.preventDefault(); event.stopPropagation(); move(1); }
+    else if (button === GamepadButton.CANCEL) { event.preventDefault(); event.stopPropagation(); onClose(); }
+  };
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", width: "100%", maxWidth: "960px" }}>
+    <Focusable
+      className="pk-galerie-viewer"
+      onActivate={() => {}}
+      onButtonDown={handleButton}
+      style={{ width: "100vw", height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#000", overflow: "hidden", outline: "none" }}
+    >
       <style>{focusStyle}</style>
-      <div style={{ width: "100%", height: "min(58vh, 420px)", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.62)", borderRadius: "12px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.12)" }}>
-        <img
-          src={shot.full}
-          alt={`Capture ${index + 1} sur ${shots.length}`}
-          draggable={false}
-          style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }}
-        />
-      </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", width: "100%" }}>
-        <Focusable className="pk-galerie-nav" focusClassName="pk-galerie-focus" onActivate={() => move(-1)} onClick={() => move(-1)} style={galleryModalButton}>‹ Précédent</Focusable>
-        <div style={{ minWidth: "72px", textAlign: "center", fontSize: "15px", fontWeight: 600 }}>{index + 1} / {shots.length}</div>
-        <Focusable className="pk-galerie-nav" focusClassName="pk-galerie-focus" onActivate={() => move(1)} onClick={() => move(1)} style={galleryModalButton}>Suivant ›</Focusable>
-      </div>
-      <Focusable className="pk-galerie-close" focusClassName="pk-galerie-focus" onActivate={onClose} onClick={onClose} style={{ ...galleryModalButton, minWidth: "100px" }}>Fermer</Focusable>
-    </div>
+      <img
+        src={shot.full}
+        alt={`Capture ${index + 1}`}
+        draggable={false}
+        style={{ width: "100%", height: "100%", maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain", display: "block" }}
+      />
+    </Focusable>
   );
 }
 
@@ -196,7 +201,11 @@ function GameGallery({ appId, visibleCount }: { appId: number; visibleCount: num
   return (
     <div ref={rootRef} style={{ height: `${thumbHeight + 8}px`, padding: "4px 16px", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: "10px" }}>
       <style>{focusStyle}</style>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px", height: `${thumbHeight}px`, flex: "0 0 auto" }}>
+      <Focusable
+        className="pk-galerie-row"
+        flow-children="row"
+        style={{ display: "flex", alignItems: "center", gap: "6px", height: `${thumbHeight}px`, flex: "1 1 auto", minWidth: 0, overflow: "hidden" }}
+      >
         {response === null ? (
           <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)" }}>Chargement de la galerie…</span>
         ) : visible.map((shot, index) => (
@@ -217,24 +226,11 @@ function GameGallery({ appId, visibleCount }: { appId: number; visibleCount: num
             />
           </Focusable>
         ))}
-      </div>
+      </Focusable>
       {shots.length > 0 ? (
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: "1 1 auto", minWidth: 0, overflow: "hidden" }}>
-          <div style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.25 }}>
-            <span style={{ fontSize: "12px", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Galerie</span>
-            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", whiteSpace: "nowrap" }}>{shots.length} captures</span>
-          </div>
-          {shots.length > visibleCount ? (
-            <Focusable
-              className="pk-galerie-more"
-              focusClassName="pk-galerie-focus"
-              onClick={() => open(0)}
-              onActivate={() => open(0)}
-              style={{ flex: "0 0 auto", padding: "4px 8px", borderRadius: "8px", background: "rgba(255,255,255,0.1)", fontSize: "12px", fontWeight: 600 }}
-            >
-              Voir tout
-            </Focusable>
-          ) : null}
+        <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "0 1 auto", lineHeight: 1.25, overflow: "hidden" }}>
+          <span style={{ fontSize: "12px", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Galerie</span>
+          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", whiteSpace: "nowrap" }}>{shots.length} captures</span>
         </div>
       ) : null}
     </div>
