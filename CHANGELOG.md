@@ -2,6 +2,19 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.7] - 2026-12-24
+
+### Fixed
+
+- PK Galerie : la rangée de vignettes est désormais un groupe de navigation dédié : gauche/droite passe d’une capture à l’autre, bas descend vers les onglets (« Informations sur le jeu »).
+- PK Galerie : la visionneuse plein écran n’a plus de boutons ni de compteur ; gauche/droite change de capture et B ferme en revenant à la vignette précédente.
+- PK Galerie : suppression du bouton « Voir tout », toutes les captures s’ouvrant depuis n’importe quelle vignette.
+
+### Changed
+
+- PK Galerie : version `0.1.3`.
+- Version du dépôt : `2026.12.7`.
+
 ## [2026.12.6] - 2026-12-24
 
 ### Added
