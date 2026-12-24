@@ -61,6 +61,14 @@ function SettingsPanel() {
         />
       </PanelSectionRow>
       <PanelSectionRow>
+        <ToggleField
+          label="Ouvrir l’onglet Informations sur le jeu"
+          description="Par défaut à l’ouverture d’une fiche jeu"
+          checked={settings.autoInfoTab}
+          onChange={(autoInfoTab) => updateGallerySettings({ autoInfoTab })}
+        />
+      </PanelSectionRow>
+      <PanelSectionRow>
         <ButtonItem layout="below" onClick={() => Navigation.NavigateToExternalWeb("https://ko-fi.com/pouark")}>
           ☕ Soutenir sur Ko-fi
         </ButtonItem>
