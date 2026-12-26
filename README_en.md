@@ -15,7 +15,7 @@
 | **PK Batterie** | `plugins/pk-battery` | Shows the real battery percentage in a corner of the screen while playing (X11 overlay composited by gamescope). Position, opacity and preview can be configured; color follows battery level and charging state. |
 | **PK Galerie** | `plugins/pk-galerie` | Shows the Steam store screenshot gallery directly on the game page, under the Install button and before the tabs. Fullscreen gallery with navigation and configurable visible thumbnail count. |
 | **PK Capture** | `plugins/pk-capture` | Binds R4 to Steam's native screenshot action in Steam Input layouts, on game launch and in bulk for installed games. |
-| **PK Dictée** | `plugins/pk-dictee` | Drives TypeWhisper dictation from the R5 back button through its local HTTP API, in toggle or hold mode. |
+| **PK Dictée** | `plugins/pk-dictee` | The R5 back button records and transcribes French locally with whisper.cpp (`ggml-base-q5_1.bin`), in toggle or hold mode. |
 
 Screenshots and details are in each plugin's README (`plugins/*/README.md`).
 
@@ -27,7 +27,7 @@ plugins/
 ├── pk-battery/   # same + renderer.py and tests/
 ├── pk-galerie/   # Steam store gallery on the game page
 ├── pk-capture/   # R4 screenshot through Steam Input
-└── pk-dictee/    # R5 TypeWhisper dictation (hidraw + local API)
+└── pk-dictee/    # R5 local whisper.cpp dictation (hidraw + pw-record)
 docs/store/       # Decky Plugin Store submission guide and PR drafts
 store/            # bilingual FR/EN promotional landing page
 scripts/          # mirror plugins to their pk-tags / pk-battery branches

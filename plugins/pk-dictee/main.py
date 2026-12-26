@@ -1,4 +1,4 @@
-"""Decky backend for PK Dictée: R5 controls TypeWhisper dictation via its local API."""
+"""Decky backend for PK Dictée: R5 records and transcribes French locally."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import decky
 sys.path.insert(0, decky.DECKY_PLUGIN_DIR)
 
 from hidraw_input import HidrawButtonWatcher
-from typewhisper import TypeWhisperClient
+from local_dictation import LocalDictation
 
 DEFAULT_SETTINGS = {
     "enabled": True,
@@ -39,9 +39,14 @@ class Plugin:
         self.tasks: set[asyncio.Task] = set()
         self.action_lock: asyncio.Lock | None = None
         self.hold_active = False
+        self.transcribing = False
         self.last_error = ""
         self.last_action = ""
+        self.last_text = ""
         self.state_path = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
+        home = os.environ.get("DECKY_USER_HOME") or "/home/deck"
+        user = os.environ.get("DECKY_USER") or "deck"
+        self.dictation = LocalDictation(home=home, user=user)
 
     async def _main(self):
         os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR, exist_ok=True)
@@ -54,6 +59,7 @@ class Plugin:
 
     async def _unload(self):
         self._stop_watcher()
+        self.dictation.abort()
         self.loop = None
         for task in list(self.tasks):
             task.cancel()
@@ -106,74 +112,84 @@ class Plugin:
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
+    async def _start_dictation(self) -> None:
+        await asyncio.to_thread(self.dictation.start)
+        self.last_action = "start"
+        self.last_error = ""
+
+    async def _finish_dictation(self) -> None:
+        self.transcribing = True
+        self.last_action = "stop"
+        try:
+            text = await asyncio.to_thread(self.dictation.stop_and_transcribe)
+            if not text:
+                self.last_error = "Aucune parole détectée"
+                return
+            self.last_text = text
+            self.last_error = ""
+            try:
+                await decky.emit("pk-dictee/text", text)
+            except Exception as exc:
+                decky.logger.error(f"PK Dictée: émission frontend: {exc}")
+            try:
+                await asyncio.to_thread(self.dictation.type_text, text)
+            except Exception as exc:
+                decky.logger.error(f"PK Dictée: saisie clavier: {exc}")
+        except Exception as exc:
+            self.last_error = str(exc)
+            decky.logger.error(f"PK Dictée transcription: {exc}")
+        finally:
+            self.transcribing = False
+
     async def _handle_button(self, button: str, pressed: bool):
         if self.action_lock is None:
             return
         async with self.action_lock:
             if not self.settings["enabled"]:
                 return
+            if self.transcribing:
+                return
             try:
-                client = TypeWhisperClient.discover()
                 if self.settings["mode"] == "toggle":
                     if not pressed:
                         return
-                    current = await asyncio.to_thread(client.dictation_status)
-                    recording = bool(current.get("is_recording")) or current.get("state") == "recording"
-                    if recording:
-                        await asyncio.to_thread(client.stop_dictation)
-                        self.last_action = "stop"
+                    if self.dictation.recording:
+                        await self._finish_dictation()
                     else:
-                        await asyncio.to_thread(client.start_dictation)
-                        self.last_action = "start"
+                        await self._start_dictation()
                 else:
                     if pressed:
-                        if self.hold_active:
+                        if self.hold_active or self.dictation.recording:
                             return
                         self.hold_active = True
-                        await asyncio.to_thread(client.start_dictation)
-                        self.last_action = "start"
+                        await self._start_dictation()
                     else:
                         if not self.hold_active:
                             return
                         self.hold_active = False
-                        await asyncio.to_thread(client.stop_dictation)
-                        self.last_action = "stop"
-                self.last_error = ""
+                        await self._finish_dictation()
             except Exception as exc:
                 self.hold_active = False
                 self.last_error = str(exc)
                 decky.logger.error(f"PK Dictée {button}: {exc}")
 
     async def get_state(self):
-        api_available = False
-        api_url = ""
-        api_error = ""
-        dictation_state = ""
-        recording = False
-        try:
-            client = TypeWhisperClient.discover()
-            api_url = client.base_url
-            await asyncio.to_thread(client.status)
-            api_available = True
-            current = await asyncio.to_thread(client.dictation_status)
-            dictation_state = str(current.get("state", ""))
-            recording = bool(current.get("is_recording")) or dictation_state == "recording"
-        except Exception as exc:
-            api_error = str(exc)
-
         hidraw = self.watcher.status() if self.watcher is not None else {
             "connected": False,
             "devices": [],
             "error": "Désactivé",
         }
+        status = self.dictation.status()
         return {
             **self.settings,
-            "api_available": api_available,
-            "api_url": api_url,
-            "api_error": api_error,
-            "dictation_state": dictation_state,
-            "recording": recording,
+            "available": status["available"],
+            "model": status["model"],
+            "binary": status["binary"],
+            "engine_error": status["error"],
+            "recording": self.dictation.recording,
+            "transcribing": self.transcribing,
             "last_action": self.last_action,
+            "last_text": self.last_text,
             "last_error": self.last_error,
             "hidraw": hidraw,
         }
@@ -192,17 +208,13 @@ class Plugin:
         if self.action_lock is None:
             return await self.get_state()
         async with self.action_lock:
+            if self.transcribing:
+                return await self.get_state()
             try:
-                client = TypeWhisperClient.discover()
-                current = await asyncio.to_thread(client.dictation_status)
-                recording = bool(current.get("is_recording")) or current.get("state") == "recording"
-                if recording:
-                    await asyncio.to_thread(client.stop_dictation)
-                    self.last_action = "stop"
+                if self.dictation.recording:
+                    await self._finish_dictation()
                 else:
-                    await asyncio.to_thread(client.start_dictation)
-                    self.last_action = "start"
-                self.last_error = ""
+                    await self._start_dictation()
             except Exception as exc:
                 self.last_error = str(exc)
                 decky.logger.error(f"PK Dictée test: {exc}")

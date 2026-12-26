@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { callable, definePlugin } from "@decky/api";
+import { addEventListener, callable, definePlugin } from "@decky/api";
 import {
   ButtonItem,
   DropdownItem,
@@ -16,12 +16,14 @@ type DictationMode = "toggle" | "hold";
 type DictationState = {
   enabled: boolean;
   mode: DictationMode;
-  api_available: boolean;
-  api_url: string;
-  api_error: string;
-  dictation_state: string;
+  available: boolean;
+  model: string;
+  binary: string;
+  engine_error: string;
   recording: boolean;
+  transcribing: boolean;
   last_action: string;
+  last_text: string;
   last_error: string;
   hidraw: {
     connected: boolean;
@@ -93,7 +95,7 @@ function SettingsPanel() {
 
   if (!state) {
     return (
-      <PanelSection title="R5 → TypeWhisper">
+      <PanelSection title="R5 → Dictée locale">
         <PanelSectionRow>{panelError || "Chargement…"}</PanelSectionRow>
       </PanelSection>
     );
@@ -101,11 +103,11 @@ function SettingsPanel() {
 
   const modeLabel = modeOptions.find((option) => option.data === state.mode)?.label ?? state.mode;
   return (
-    <PanelSection title="R5 → TypeWhisper">
+    <PanelSection title="R5 → Dictée locale">
       <PanelSectionRow>
         <ToggleField
           label="Activer R5 = dictée"
-          description="Le bouton arrière R5 pilote TypeWhisper"
+          description="R5 enregistre puis transcrit en français avec Whisper local"
           checked={state.enabled}
           onChange={(enabled) => { void update({ enabled }); }}
         />
@@ -130,12 +132,12 @@ function SettingsPanel() {
       </PanelSectionRow>
       <PanelSectionRow>
         <div style={{ fontSize: "0.8em", opacity: 0.85 }}>
-          {state.api_available ? `TypeWhisper prêt${state.api_url ? ` (${state.api_url})` : ""}` : "TypeWhisper non détecté"}
+          {state.available ? `Whisper local prêt (${state.model})` : "Whisper local indisponible"}
         </div>
       </PanelSectionRow>
       <PanelSectionRow>
         <div style={{ fontSize: "0.8em", opacity: 0.85 }}>
-          {state.recording ? "Dictée en cours…" : "Prêt — R5 pour dicter"}
+          {state.recording ? "Enregistrement…" : state.transcribing ? "Transcription…" : "Prêt — R5 pour dicter"}
         </div>
       </PanelSectionRow>
       <PanelSectionRow>
@@ -143,21 +145,19 @@ function SettingsPanel() {
           {state.hidraw.connected ? `Contrôleur prêt (${state.hidraw.devices.length} hidraw)` : "Contrôleur Steam Deck non détecté"}
         </div>
       </PanelSectionRow>
-      {!state.api_available ? (
+      {!state.available && state.engine_error ? (
         <PanelSectionRow>
-          <div style={{ fontSize: "0.8em", color: "#ffd180" }}>
-            Lancez TypeWhisper et activez le serveur API dans Avancé.
-          </div>
+          <div style={{ fontSize: "0.8em", color: "#ffd180" }}>{state.engine_error}</div>
         </PanelSectionRow>
       ) : null}
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={busy || !state.api_available} onClick={() => { void testDictation(); }}>
+        <ButtonItem layout="below" disabled={busy || !state.available || state.transcribing} onClick={() => { void testDictation(); }}>
           Démarrer / arrêter la dictée
         </ButtonItem>
       </PanelSectionRow>
-      {state.api_error ? (
+      {state.last_text ? (
         <PanelSectionRow>
-          <div style={{ fontSize: "0.75em", color: "#ff8a80" }}>{state.api_error}</div>
+          <div style={{ fontSize: "0.75em", opacity: 0.8 }}>Dernier texte : {state.last_text}</div>
         </PanelSectionRow>
       ) : null}
       {state.last_error ? (
@@ -170,11 +170,6 @@ function SettingsPanel() {
           <div style={{ fontSize: "0.75em", color: "#ff8a80" }}>{panelError}</div>
         </PanelSectionRow>
       ) : null}
-      <PanelSectionRow>
-        <ButtonItem layout="below" onClick={() => Navigation.NavigateToExternalWeb("https://github.com/TypeWhisper/typewhisper-linux")}>
-          Ouvrir TypeWhisper
-        </ButtonItem>
-      </PanelSectionRow>
       <PanelSectionRow>
         <ButtonItem layout="below" onClick={() => Navigation.NavigateToExternalWeb("https://ko-fi.com/pouark")}>
           ☕ Soutenir sur Ko-fi
@@ -189,6 +184,11 @@ function PluginIcon() {
 }
 
 export default definePlugin(() => {
+  addEventListener<[string]>("pk-dictee/text", (text) => {
+    if (typeof text === "string" && text) {
+      SteamClient.Input.ControllerKeyboardSendText(text);
+    }
+  });
   return {
     name: "PK Dictée",
     titleView: <div className={staticClasses.Title}>PK Dictée</div>,

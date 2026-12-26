@@ -2,6 +2,15 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.10] - 2026-12-26
+
+### Changed
+
+- PK Dictée : transcription locale via whisper.cpp (`ggml-base-q5_1.bin`, français) et capture micro `pw-record`, sans TypeWhisper ni API HTTP.
+- PK Dictée : saisie du texte par `xdotool` et événement Steam pour l’interface Decky ; filtrage des hallucinations sur silence.
+- PK Dictée : version `0.2.0`.
+- Version du dépôt : `2026.12.10`.
+
 ## [2026.12.9] - 2026-12-26
 
 ### Added
