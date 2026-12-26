@@ -2,6 +2,19 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.9] - 2026-12-26
+
+### Added
+
+- PK Capture : attribue R4 à l’action Steam native Screenshot dans les dispositions Steam Input, au lancement des jeux et via un traitement en lot des jeux installés.
+- PK Dictée : R5 pilote la dictée TypeWhisper via son API HTTP locale (mode basculer ou maintenir), avec détection hidraw du contrôleur et état dans le panneau Decky.
+- Tests Python PK Dictée : lecture hidraw R4/R5, découverte TypeWhisper, authentification et erreurs HTTP.
+
+### Changed
+
+- PK Capture et PK Dictée : version `0.1.0`.
+- Version du dépôt : `2026.12.9`.
+
 ## [2026.12.8] - 2026-12-26
 
 ### Fixed

@@ -1,0 +1,10 @@
+{
+  "name": "PK Capture",
+  "author": "cmondary",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["screenshot", "steam-input", "controller", "r4"],
+    "description": "Bind the Steam Deck R4 back button to Steam's native screenshot action for every game."
+  }
+}

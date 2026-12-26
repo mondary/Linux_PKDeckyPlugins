@@ -31,3 +31,5 @@ publish() {
 publish pk-tags pk-tags
 publish pk-battery pk-battery
 publish pk-galerie pk-galerie
+publish pk-capture pk-capture
+publish pk-dictee pk-dictee

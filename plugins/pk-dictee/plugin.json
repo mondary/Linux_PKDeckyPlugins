@@ -1,0 +1,10 @@
+{
+  "name": "PK Dictée",
+  "author": "cmondary",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["typewhisper", "dictation", "voice", "r5"],
+    "description": "Use the Steam Deck R5 back button to start and stop dictation through TypeWhisper's local API."
+  }
+}
