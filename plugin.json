@@ -4,7 +4,7 @@
   "flags": [],
   "api_version": 1,
   "publish": {
-    "tags": ["typewhisper", "dictation", "voice", "r5"],
-    "description": "Use the Steam Deck R5 back button to start and stop dictation through TypeWhisper's local API."
+    "tags": ["whisper", "dictation", "voice", "r5", "french"],
+    "description": "Use the Steam Deck R5 back button to record and transcribe French speech locally with whisper.cpp."
   }
 }

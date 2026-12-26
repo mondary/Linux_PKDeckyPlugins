@@ -2,29 +2,43 @@
 
 # PK Dictée
 
-Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : le bouton arrière **R5** pilote la dictée de [TypeWhisper for Linux](https://github.com/TypeWhisper/typewhisper-linux) via son API HTTP locale.
+Plugin [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour Steam Deck : le bouton arrière **R5** enregistre votre voix, la transcrit en français localement avec [whisper.cpp](https://github.com/ggml-org/whisper.cpp), puis saisit le texte dans la fenêtre active.
 
-## Prérequis
+## Fonctionnement local
 
-1. Installer et lancer **TypeWhisper for Linux** sur le Steam Deck.
-2. Dans TypeWhisper : **Advanced → Enable API Server** (écoute par défaut sur `127.0.0.1:8978`).
-3. Laisser TypeWhisper générer `api-discovery.json` et son jeton dans `~/.local/share/typewhisper/` (ou le dossier Flatpak `~/.var/app/com.typewhisper.TypeWhisper/data/typewhisper/`).
+Aucun serveur ni service externe : tout tourne sur le Steam Deck.
 
-Le plugin détecte automatiquement le port et le jeton via `api-discovery.json` ; il refuse toute adresse non locale.
+- **Enregistrement** : `pw-record` capture le micro en 16 kHz mono.
+- **Transcription** : `whisper-cli` avec le modèle français `ggml-base-q5_1.bin` (~57 Mo). Le modèle `ggml-tiny-q5_1.bin` (~31 Mo) est aussi détecté en repli.
+- **Saisie** : `xdotool type` en mode bureau, plus `SteamClient.Input.ControllerKeyboardSendText` pour l’interface Steam en mode jeu.
+- **Bouton R5** : lu directement en hidraw, sans toucher au Steam Input.
 
-## Fonctionnalités
+## Installation des dépendances locales
 
-- Lecture des boutons arrière du contrôleur Steam Deck en hidraw : **R5** déclenche la dictée sans toucher au Steam Input.
-- Deux modes dans le panneau Decky :
-  - **Basculer** : un appui démarre, un second arrête la dictée ;
-  - **Maintenir** : maintenir R5 pendant que l'on parle.
-- État en direct dans le panneau : API TypeWhisper détectée, contrôleur hidraw, dictée en cours, dernière erreur.
-- Bouton de test **Démarrer / arrêter la dictée** et lien vers TypeWhisper.
-- Aucune dépendance Python externe ; le client HTTP utilise la bibliothèque standard.
+Sur le Steam Deck (utilisateur `deck`) :
 
-## Installation
+```bash
+mkdir -p ~/.local/share/pk-dictee/whisper ~/.local/share/pk-dictee/models
+curl -fsSL -o /tmp/whisper-bin.tar.gz \
+  https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz
+tar -xzf /tmp/whisper-bin.tar.gz -C ~/.local/share/pk-dictee/whisper
+curl -fsSL -o ~/.local/share/pk-dictee/models/ggml-base-q5_1.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+```
 
-Copier le dossier dans `~/homebrew/plugins/pk-dictee/` (avec `dist/` compilé), ou installer un zip depuis le menu Decky.
+Le plugin attend `whisper-cli` dans `~/.local/share/pk-dictee/whisper/whisper-bin-ubuntu-x64/` et les modèles dans `~/.local/share/pk-dictee/models/`.
+
+## Utilisation
+
+- **Basculer** (défaut) : un appui sur R5 démarre l’enregistrement, un second l’arrête, lance la transcription et saisit le texte.
+- **Maintenir** : maintenez R5 pendant que vous parlez, relâchez pour transcrire.
+- Le panneau Decky affiche l’état du modèle, du contrôleur hidraw, de l’enregistrement/de la transcription et le dernier texte reconnu.
+
+Le bouton « Démarrer / arrêter la dictée » permet de tester depuis le menu Decky.
+
+## Installation du plugin
+
+Installer le zip depuis le menu Decky, ou copier le dossier dans `~/homebrew/plugins/pk-dictee/` (avec `dist/` compilé).
 
 ## Développement
 

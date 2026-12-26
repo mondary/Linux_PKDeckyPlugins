@@ -1,7 +1,7 @@
 {
   "name": "pk-dictee",
-  "version": "0.1.0",
-  "description": "PK Dictée - R5 triggers dictation through the local TypeWhisper HTTP API.",
+  "version": "0.2.0",
+  "description": "PK Dictée - R5 records and transcribes French speech locally with whisper.cpp.",
   "type": "module",
   "license": "MIT",
   "scripts": {
