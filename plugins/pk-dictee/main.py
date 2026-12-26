@@ -69,11 +69,18 @@ class Plugin:
         self.state_path = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
         self.feedback_proc: subprocess.Popen | None = None
         self.feedback_log = None
-        self.feedback_path = os.path.join(decky.DECKY_PLUGIN_DIR, "renderer.py")
+        self.feedback_path = self._find_feedback_path()
         self.feedback_log_path = os.path.join(decky.DECKY_PLUGIN_LOG_DIR, "renderer.log")
         home = os.environ.get("DECKY_USER_HOME") or "/home/deck"
         user = os.environ.get("DECKY_USER") or "deck"
         self.dictation = LocalDictation(home=home, user=user)
+
+    def _find_feedback_path(self) -> str:
+        bundled = os.path.join(decky.DECKY_PLUGIN_DIR, "renderer.py")
+        if os.path.isfile(bundled):
+            return bundled
+        home = os.environ.get("DECKY_USER_HOME") or "/home/deck"
+        return os.path.join(home, ".local/share/pk-dictee/renderer.py")
 
     async def _main(self):
         os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR, exist_ok=True)
@@ -223,10 +230,6 @@ class Plugin:
             self.last_text = text
             self.last_error = ""
             try:
-                await decky.emit("pk-dictee/text", text)
-            except Exception as exc:
-                decky.logger.error(f"PK Dictée: émission frontend: {exc}")
-            try:
                 await asyncio.to_thread(self.dictation.type_text, text)
                 self._set_feedback("done", "Texte inséré")
             except Exception as exc:
@@ -243,6 +246,7 @@ class Plugin:
     async def _handle_button(self, button: str, pressed: bool):
         if self.action_lock is None:
             return
+        decky.logger.info(f"PK Dictée: {button} {'appuyé' if pressed else 'relâché'}")
         async with self.action_lock:
             if not self.settings["enabled"]:
                 return

@@ -76,6 +76,7 @@ class LocalDictation:
         model: Optional[Path] | None = None,
         pw_record: str = "/usr/bin/pw-record",
         xdotool: str = "/usr/bin/xdotool",
+        xclip: Optional[Path] | None = None,
     ) -> None:
         self.home = Path(home)
         self.user = user or "deck"
@@ -90,8 +91,19 @@ class LocalDictation:
         self.model = model if model is not None else find_model(self.home)
         self.pw_record = pw_record
         self.xdotool = xdotool
+        self.xclip = xclip if xclip is not None else self._find_xclip()
         self.proc: Optional[subprocess.Popen] = None
         self.wav_path: Optional[Path] = None
+
+    def _find_xclip(self) -> Optional[Path]:
+        candidates = (
+            Path(__file__).resolve().parent / "bin" / "xclip",
+            self.home / ".local/share/pk-dictee/bin/xclip",
+        )
+        for candidate in candidates:
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return candidate
+        return None
 
     @property
     def available(self) -> bool:
@@ -273,19 +285,71 @@ class LocalDictation:
                 return display
         return ":0"
 
+    def _xclip_command(self, display: str, args: list[str]) -> list[str]:
+        if self.xclip is None or not self.xclip.is_file():
+            raise LocalDictationError("xclip introuvable pour la saisie du texte")
+        return self._child_command([str(self.xclip), "-selection", "clipboard", *args], display=display)
+
+    def _set_clipboard(self, display: str, text: str) -> None:
+        try:
+            result = subprocess.run(
+                self._xclip_command(display, ["-in"]),
+                input=text,
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise LocalDictationError(f"xclip : {exc}") from exc
+        if result.returncode != 0:
+            detail = (result.stderr or "").strip()
+            raise LocalDictationError(f"xclip : {detail or 'échec du presse-papiers'}")
+
+    def _read_clipboard(self, display: str) -> Optional[str]:
+        if self.xclip is None or not self.xclip.is_file():
+            return None
+        try:
+            result = subprocess.run(
+                self._xclip_command(display, ["-out"]),
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=2,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return result.stdout if result.returncode == 0 else None
+
     def type_text(self, text: str) -> None:
         text = text.strip()
         if not text:
             return
         display = self.typing_display()
-        command = self._child_command(
-            [self.xdotool, "type", "--clearmodifiers", "--delay", "8", "--", text],
-            display=display,
-        )
+        # xdotool type fails on accented UTF-8 characters under Xwayland and
+        # leaves stray keystrokes behind. Put the text on the X11 clipboard in
+        # UTF-8 and paste it with Ctrl+V instead.
+        previous = self._read_clipboard(display)
+        self._set_clipboard(display, text)
         try:
-            subprocess.run(command, capture_output=True, text=True, timeout=20)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise LocalDictationError(f"xdotool : {exc}") from exc
+            try:
+                result = subprocess.run(
+                    self._child_command([self.xdotool, "key", "--clearmodifiers", "ctrl+v"], display=display),
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise LocalDictationError(f"xdotool : {exc}") from exc
+            if result.returncode != 0:
+                detail = (result.stderr or "").strip()
+                raise LocalDictationError(f"xdotool : {detail or 'échec du collage'}")
+            time.sleep(0.45)
+        finally:
+            if previous is not None:
+                try:
+                    self._set_clipboard(display, previous)
+                except LocalDictationError:
+                    pass
 
     def _cleanup(self) -> None:
         wav_path = self.wav_path

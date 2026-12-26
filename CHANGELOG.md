@@ -2,6 +2,18 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.12] - 2026-12-26
+
+### Fixed
+
+- PK Dictée : saisie du texte par presse-papiers UTF-8 (`xclip`) + `Ctrl+V` au lieu de `xdotool type`, qui échouait sur les caractères accentués et tapait des touches parasites ; suppression du double envoi via `ControllerKeyboardSendText`.
+- PK Dictée : journaux des appuis/relâchements R5 et chemin de secours pour `renderer.py` dans `~/.local/share/pk-dictee/`.
+
+### Changed
+
+- PK Dictée : version `0.3.1`.
+- Version du dépôt : `2026.12.12`.
+
 ## [2026.12.11] - 2026-12-26
 
 ### Added

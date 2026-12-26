@@ -173,24 +173,38 @@ class LocalDictationTests(unittest.TestCase):
             self.assertFalse(wav.exists())
             self.assertIsNone(dictation.proc)
 
-    def test_typing_uses_game_display_and_french_text(self):
+    def test_typing_pastes_french_text_through_clipboard_on_game_display(self):
         with tempfile.TemporaryDirectory() as directory:
             home = self.make_home(directory)
-            dictation = LocalDictation(home=home)
+            xclip = Path(directory) / "xclip"
+            xclip.write_text("")
+            dictation = LocalDictation(home=home, xclip=xclip)
             calls = []
 
             def fake_run(command, **kwargs):
-                calls.append(command)
+                calls.append((command, kwargs))
                 if "getactivewindow" in command:
                     return SimpleNamespace(returncode=0, stdout="art of rally\n", stderr="")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with mock.patch("local_dictation.subprocess.run", side_effect=fake_run):
+            with mock.patch("local_dictation.subprocess.run", side_effect=fake_run), \
+                 mock.patch("local_dictation.time.sleep"):
                 dictation.type_text("Bonjour, c'est prêt.")
-            typing_command = calls[-1]
-            self.assertIn("DISPLAY=:1", typing_command)
-            self.assertTrue(any("xdotool" in part for part in typing_command))
-            self.assertIn("Bonjour, c'est prêt.", typing_command)
+
+            set_commands = [
+                (command, kwargs) for command, kwargs in calls
+                if any(part.endswith("/xclip") for part in command) and "-in" in command
+            ]
+            self.assertTrue(set_commands)
+            self.assertEqual(set_commands[0][1]["input"], "Bonjour, c'est prêt.")
+            self.assertIn("DISPLAY=:1", set_commands[0][0])
+            paste_commands = [
+                command for command, _ in calls
+                if any(part == "xdotool" or part.endswith("/xdotool") for part in command)
+            ]
+            self.assertTrue(any("ctrl+v" in command for command in paste_commands))
+            self.assertTrue(any("DISPLAY=:1" in command for command in paste_commands))
+            self.assertFalse(any("type" in command for command in paste_commands))
 
     def test_parse_duration_reads_wav(self):
         with tempfile.TemporaryDirectory() as directory:
