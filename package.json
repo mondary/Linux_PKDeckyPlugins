@@ -1,6 +1,6 @@
 {
   "name": "steam-deck-decky-plugins",
-  "version": "2026.12.7",
+  "version": "2026.12.8",
   "private": true,
   "scripts": {
     "build": "npm run build --workspaces --if-present",

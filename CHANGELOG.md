@@ -2,6 +2,17 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.8] - 2026-12-26
+
+### Fixed
+
+- PK Tags : les badges de collections s’affichent désormais dans la mosaïque de la Bibliothèque (`/library/tab/AllGames` et autres sous-routes), pas seulement sur `/library` et l’Accueil.
+
+### Changed
+
+- PK Tags : version `0.3.5`.
+- Version du dépôt : `2026.12.8`.
+
 ## [2026.12.7] - 2026-12-24
 
 ### Fixed
