@@ -40,8 +40,11 @@ type CoverSurface = "home" | "library";
 
 function surfaceFromPath(pathname: string): CoverSurface | null {
   const path = pathname.replace(/\/+$/, "");
-  if (path.endsWith("/library/home")) return "home";
-  if (path.endsWith("/library")) return "library";
+  const libraryIndex = path.lastIndexOf("/library");
+  if (libraryIndex === -1) return null;
+  const libraryPath = path.slice(libraryIndex);
+  if (libraryPath === "/library/home") return "home";
+  if (libraryPath === "/library" || (libraryPath.startsWith("/library/") && !libraryPath.startsWith("/library/app/"))) return "library";
   return null;
 }
 
