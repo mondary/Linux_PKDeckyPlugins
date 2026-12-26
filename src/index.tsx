@@ -12,13 +12,17 @@ import {
 import iconUrl from "../icon.png";
 
 type DictationMode = "toggle" | "hold";
+type DictationModel = "auto" | "tiny" | "base" | "small";
+type PillPosition = "top_left" | "top_center" | "top_right" | "bottom_left" | "bottom_right";
 
 type DictationState = {
   enabled: boolean;
   mode: DictationMode;
   show_feedback: boolean;
-  available: boolean;
   model: string;
+  pill_position: PillPosition;
+  partial_text: string;
+  available: boolean;
   binary: string;
   engine_error: string;
   recording: boolean;
@@ -37,6 +41,8 @@ type SettingsPatch = {
   enabled?: boolean;
   mode?: DictationMode;
   show_feedback?: boolean;
+  model?: DictationModel;
+  pill_position?: PillPosition;
 };
 
 const getState = callable<[], DictationState>("get_state");
@@ -46,6 +52,21 @@ const toggleDictation = callable<[], DictationState>("toggle_dictation");
 const modeOptions: { data: DictationMode; label: string }[] = [
   { data: "toggle", label: "Basculer" },
   { data: "hold", label: "Maintenir" },
+];
+
+const modelOptions: { data: DictationModel; label: string }[] = [
+  { data: "auto", label: "Auto (recommandé)" },
+  { data: "small", label: "Small — précis" },
+  { data: "base", label: "Base — équilibré" },
+  { data: "tiny", label: "Tiny — rapide" },
+];
+
+const positionOptions: { data: PillPosition; label: string }[] = [
+  { data: "bottom_left", label: "Bas gauche" },
+  { data: "bottom_right", label: "Bas droite" },
+  { data: "top_left", label: "Haut gauche" },
+  { data: "top_center", label: "Haut centre" },
+  { data: "top_right", label: "Haut droite" },
 ];
 
 function SettingsPanel() {
@@ -135,9 +156,35 @@ function SettingsPanel() {
       <PanelSectionRow>
         <ToggleField
           label="Indicateur à l’écran"
-          description="Affiche « Enregistrement… » puis « Transcription… » en jeu"
+          description="Pastille : enregistrement, transcription live, résultat"
           checked={state.show_feedback}
           onChange={(show_feedback) => { void update({ show_feedback }); }}
+        />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <DropdownItem
+          label="Position pastille"
+          menuLabel="Position de la pastille"
+          rgOptions={positionOptions}
+          selectedOption={state.pill_position}
+          renderButtonValue={() => <span>{positionOptions.find((option) => option.data === state.pill_position)?.label ?? state.pill_position}</span>}
+          onChange={({ data }) => {
+            const option = positionOptions.find((candidate) => candidate.data === data);
+            if (option) void update({ pill_position: option.data });
+          }}
+        />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <DropdownItem
+          label="Modèle"
+          menuLabel="Modèle Whisper"
+          rgOptions={modelOptions}
+          selectedOption={(modelOptions.find((option) => option.data === state.model)?.data ?? "auto") as DictationModel}
+          renderButtonValue={() => <span>{modelOptions.find((option) => option.data === state.model)?.label ?? state.model}</span>}
+          onChange={({ data }) => {
+            const option = modelOptions.find((candidate) => candidate.data === data);
+            if (option) void update({ model: option.data });
+          }}
         />
       </PanelSectionRow>
       <PanelSectionRow>
