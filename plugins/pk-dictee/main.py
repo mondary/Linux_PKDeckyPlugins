@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import decky
 
@@ -15,14 +16,22 @@ sys.path.insert(0, decky.DECKY_PLUGIN_DIR)
 from hidraw_input import HidrawButtonWatcher
 from local_dictation import LocalDictation
 
+# Mirrors renderer.PILL_POSITIONS; renderer.py lives outside the root-owned
+# plugin dir at runtime, so importing it here would crash the sandbox.
+PILL_POSITIONS = ("top_left", "top_center", "top_right", "bottom_left", "bottom_right")
+
 STRIP_ENV = ("LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONHOME", "PYTHONPATH")
 SYSTEM_PYTHON = "/usr/bin/python3"
 DEFAULT_SETTINGS = {
     "enabled": True,
     "mode": "toggle",
     "show_feedback": True,
+    "model": "auto",
+    "pill_position": "bottom_left",
 }
 VALID_MODES = ("toggle", "hold")
+VALID_MODELS = ("auto", "tiny", "base", "small")
+MIN_PRESS_SECONDS = 0.35
 
 
 def gamescope_running() -> bool:
@@ -47,10 +56,14 @@ def validate_settings(raw) -> dict:
     if not isinstance(raw, dict):
         return dict(DEFAULT_SETTINGS)
     mode = raw.get("mode")
+    model = raw.get("model")
+    position = raw.get("pill_position")
     return {
         "enabled": bool(raw.get("enabled", DEFAULT_SETTINGS["enabled"])),
         "mode": mode if mode in VALID_MODES else DEFAULT_SETTINGS["mode"],
         "show_feedback": bool(raw.get("show_feedback", DEFAULT_SETTINGS["show_feedback"])),
+        "model": model if model in VALID_MODELS else DEFAULT_SETTINGS["model"],
+        "pill_position": position if position in PILL_POSITIONS else DEFAULT_SETTINGS["pill_position"],
     }
 
 
@@ -63,6 +76,9 @@ class Plugin:
         self.action_lock: asyncio.Lock | None = None
         self.hold_active = False
         self.transcribing = False
+        self.press_started = 0.0
+        self.partial_task: asyncio.Task | None = None
+        self.partial_text = ""
         self.last_error = ""
         self.last_action = ""
         self.last_text = ""
@@ -73,14 +89,19 @@ class Plugin:
         self.feedback_log_path = os.path.join(decky.DECKY_PLUGIN_LOG_DIR, "renderer.log")
         home = os.environ.get("DECKY_USER_HOME") or "/home/deck"
         user = os.environ.get("DECKY_USER") or "deck"
-        self.dictation = LocalDictation(home=home, user=user)
+        self.dictation = LocalDictation(home=home, user=user, model_preference=DEFAULT_SETTINGS["model"])
 
     def _find_feedback_path(self) -> str:
-        bundled = os.path.join(decky.DECKY_PLUGIN_DIR, "renderer.py")
-        if os.path.isfile(bundled):
-            return bundled
+        """Plugin dir may hold a root-owned stale copy; run the newest one."""
         home = os.environ.get("DECKY_USER_HOME") or "/home/deck"
-        return os.path.join(home, ".local/share/pk-dictee/renderer.py")
+        candidates = [
+            os.path.join(decky.DECKY_PLUGIN_DIR, "renderer.py"),
+            os.path.join(home, ".local/share/pk-dictee/renderer.py"),
+        ]
+        existing = [path for path in candidates if os.path.isfile(path)]
+        if not existing:
+            return candidates[0]
+        return max(existing, key=os.path.getmtime)
 
     async def _main(self):
         os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR, exist_ok=True)
@@ -186,6 +207,10 @@ class Plugin:
             pass
 
     def _set_feedback(self, state: str, text: str = "", seconds: float | None = None):
+        if state == "error" and text == self.last_error and seconds is None and getattr(self, "_last_error_push", 0.0) > time.monotonic() - 2.0:
+            return  # same error already on screen: do not restart its timer
+        if state == "error":
+            self._last_error_push = time.monotonic()
         if not self.settings.get("show_feedback", True):
             state = "idle"
         if state == "idle":
@@ -198,6 +223,7 @@ class Plugin:
             payload["text"] = text
         if seconds is not None:
             payload["seconds"] = seconds
+        payload["position"] = self.settings.get("pill_position", "bottom_left")
         self._push_feedback(payload)
 
     def _on_change(self, button: str, pressed: bool):
@@ -215,9 +241,34 @@ class Plugin:
         await asyncio.to_thread(self.dictation.start)
         self.last_action = "start"
         self.last_error = ""
+        self.partial_text = ""
         self._set_feedback("recording")
+        self.partial_task = asyncio.create_task(self._partial_loop())
+
+    async def _partial_loop(self) -> None:
+        """Push growing transcription text to the pill while recording."""
+        try:
+            while self.dictation.recording and not self.transcribing:
+                await asyncio.sleep(1.6)
+                if not self.dictation.recording:
+                    return
+                text = await asyncio.to_thread(self.dictation.transcribe_partial)
+                if text and self.dictation.recording:
+                    self.partial_text = text
+                    self._set_feedback("partial", text)
+                    try:
+                        debug_dir = os.path.join(decky.DECKY_PLUGIN_LOG_DIR, "..")
+                        with open(os.path.join(debug_dir, "last_partial.txt"), "w", encoding="utf-8") as handle:
+                            handle.write(text)
+                    except OSError:
+                        pass
+        except asyncio.CancelledError:
+            raise
 
     async def _finish_dictation(self) -> None:
+        if self.partial_task is not None:
+            self.partial_task.cancel()
+            self.partial_task = None
         self.transcribing = True
         self.last_action = "stop"
         self._set_feedback("transcribing")
@@ -242,6 +293,7 @@ class Plugin:
             decky.logger.error(f"PK Dictée transcription: {exc}")
         finally:
             self.transcribing = False
+            self.partial_text = ""
 
     async def _handle_button(self, button: str, pressed: bool):
         if self.action_lock is None:
@@ -265,11 +317,18 @@ class Plugin:
                         if self.hold_active or self.dictation.recording:
                             return
                         self.hold_active = True
+                        self.press_started = time.monotonic()
                         await self._start_dictation()
                     else:
                         if not self.hold_active:
                             return
                         self.hold_active = False
+                        duration = time.monotonic() - self.press_started
+                        if duration < MIN_PRESS_SECONDS:
+                            # Accidental tap: stop silently, no feedback spam.
+                            self.dictation.abort()
+                            self.partial_text = ""
+                            return
                         await self._finish_dictation()
             except Exception as exc:
                 self.hold_active = False
@@ -294,6 +353,7 @@ class Plugin:
             "transcribing": self.transcribing,
             "last_action": self.last_action,
             "last_text": self.last_text,
+            "partial_text": self.partial_text,
             "last_error": self.last_error,
             "hidraw": hidraw,
             "feedback_alive": bool(self.feedback_proc and self.feedback_proc.poll() is None),
@@ -303,6 +363,7 @@ class Plugin:
         if isinstance(patch, dict):
             self.settings = validate_settings({**self.settings, **patch})
             self._save_settings()
+            self.dictation.set_model_preference(self.settings["model"])
             if self.settings["enabled"]:
                 self._start_watcher()
             else:

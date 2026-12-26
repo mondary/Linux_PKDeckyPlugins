@@ -9,11 +9,18 @@ import signal
 import subprocess
 import tempfile
 import time
+import threading
 import wave
 from pathlib import Path
 from typing import Optional
 
-MODEL_CANDIDATES = ("ggml-base-q5_1.bin", "ggml-tiny-q5_1.bin")
+MODEL_PREFERENCES = {
+    "auto": ("ggml-small-q5_1.bin", "ggml-base-q5_1.bin", "ggml-tiny-q5_1.bin"),
+    "small": ("ggml-small-q5_1.bin", "ggml-base-q5_1.bin", "ggml-tiny-q5_1.bin"),
+    "base": ("ggml-base-q5_1.bin", "ggml-small-q5_1.bin", "ggml-tiny-q5_1.bin"),
+    "tiny": ("ggml-tiny-q5_1.bin", "ggml-base-q5_1.bin", "ggml-small-q5_1.bin"),
+}
+PARTIAL_MIN_SECONDS = 1.2
 WHISPER_RELATIVE = Path("whisper/whisper-bin-ubuntu-x64/whisper-cli")
 WHISPER_FALLBACKS = (
     WHISPER_RELATIVE,
@@ -47,9 +54,9 @@ def find_whisper_binary(home: Path) -> Optional[Path]:
     return None
 
 
-def find_model(home: Path) -> Optional[Path]:
+def find_model(home: Path, preference: str = "auto") -> Optional[Path]:
     models_dir = home / ".local/share/pk-dictee/models"
-    for name in MODEL_CANDIDATES:
+    for name in MODEL_PREFERENCES.get(preference, MODEL_PREFERENCES["auto"]):
         candidate = models_dir / name
         if candidate.is_file():
             return candidate
@@ -74,6 +81,7 @@ class LocalDictation:
         user: str = "deck",
         binary: Optional[Path] | None = None,
         model: Optional[Path] | None = None,
+        model_preference: str = "auto",
         pw_record: str = "/usr/bin/pw-record",
         xdotool: str = "/usr/bin/xdotool",
         xclip: Optional[Path] | None = None,
@@ -88,12 +96,87 @@ class LocalDictation:
             self.uid = os.geteuid()
             self.gid = os.getegid()
         self.binary = binary if binary is not None else find_whisper_binary(self.home)
-        self.model = model if model is not None else find_model(self.home)
+        self.model_preference = model_preference
+        self.model = model if model is not None else find_model(self.home, self.model_preference)
+        self._partial_lock = threading.Lock()
         self.pw_record = pw_record
         self.xdotool = xdotool
         self.xclip = xclip if xclip is not None else self._find_xclip()
         self.proc: Optional[subprocess.Popen] = None
         self.wav_path: Optional[Path] = None
+
+    def set_model_preference(self, preference: str) -> None:
+        """Re-resolve the model file for a new preference (not while recording)."""
+        if self.recording:
+            return
+        self.model_preference = preference if preference in MODEL_PREFERENCES else "auto"
+        chosen = find_model(self.home, self.model_preference)
+        if chosen is not None:
+            self.model = chosen
+
+    def _snapshot_wav(self) -> tuple[Optional[Path], float]:
+        """Copy the growing recording to a temp file with a valid WAV header."""
+        wav_path = self.wav_path
+        if wav_path is None or not wav_path.is_file():
+            return None, 0.0
+        raw = wav_path.read_bytes()
+        header = 44
+        if len(raw) <= header + 2:
+            return None, 0.0
+        frames = (len(raw) - header) // 2
+        duration = frames / 16000.0
+        fd, path = tempfile.mkstemp(prefix="pk-dictee-part-", suffix=".wav", dir="/tmp")
+        os.close(fd)
+        snapshot = Path(path)
+        with wave.open(str(snapshot), "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(16000)
+            handle.writeframes(raw[header : header + frames * 2])
+        return snapshot, duration
+
+    def transcribe_partial(self) -> str:
+        """Transcribe what has been recorded so far, without stopping."""
+        if self.proc is None or self.wav_path is None or self.model is None:
+            return ""
+        if not self._partial_lock.acquire(blocking=False):
+            return ""
+        snapshot: Optional[Path] = None
+        try:
+            snapshot, duration = self._snapshot_wav()
+            if snapshot is None or duration < PARTIAL_MIN_SECONDS:
+                return ""
+            prefix = snapshot.with_suffix("")
+            text_path = Path(f"{prefix}.txt")
+            command = self._child_command(
+                [
+                    str(self.binary),
+                    "-m",
+                    str(self.model),
+                    "-f",
+                    str(snapshot),
+                    "-l",
+                    "fr",
+                    "-nt",
+                    "-np",
+                    "-otxt",
+                    "-of",
+                    str(prefix),
+                    "-t",
+                    "2",
+                ]
+            )
+            result = subprocess.run(command, capture_output=True, text=True, timeout=45)
+            if not text_path.is_file():
+                return ""
+            return clean_transcript(text_path.read_text(encoding="utf-8"))
+        except (OSError, subprocess.SubprocessError, LocalDictationError):
+            return ""
+        finally:
+            if snapshot is not None:
+                snapshot.unlink(missing_ok=True)
+                Path(f"{snapshot.with_suffix('')}.txt").unlink(missing_ok=True)
+            self._partial_lock.release()
 
     def _find_xclip(self) -> Optional[Path]:
         candidates = (

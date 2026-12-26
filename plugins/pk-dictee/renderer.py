@@ -30,19 +30,22 @@ import select
 import sys
 import time
 
-STATES = ("idle", "recording", "transcribing", "done", "error")
+STATES = ("idle", "recording", "partial", "transcribing", "done", "error")
 STATE_LABELS = {
     "recording": "Enregistrement…",
+    "partial": "",
     "transcribing": "Transcription…",
     "done": "Texte inséré",
     "error": "Erreur",
 }
 STATE_COLORS = {
     "recording": (1.0, 0.36, 0.36),
+    "partial": (0.55, 0.62, 0.72),
     "transcribing": (1.0, 0.78, 0.30),
     "done": (0.36, 0.83, 0.42),
     "error": (1.0, 0.52, 0.38),
 }
+PILL_POSITIONS = ("top_left", "top_center", "top_right", "bottom_left", "bottom_right")
 PILL_PAD_X = 16
 PILL_PAD_Y = 9
 MARGIN = 18
@@ -53,7 +56,10 @@ DOT_GAP = 8.0
 
 
 def state_text(state, text=""):
-    """Visible label for a state; done/error may carry a custom message."""
+    """Visible label for a state; done/error/partial may carry a message."""
+    if state == "partial":
+        live = text.strip()
+        return ("… " + live)[-48:] if live else "…"
     if state in ("done", "error"):
         return text.strip()[:80] or STATE_LABELS[state]
     return STATE_LABELS.get(state, "")
@@ -63,13 +69,22 @@ def state_color(state):
     return STATE_COLORS.get(state, (1.0, 1.0, 1.0))
 
 
-def pill_geometry(screen_w, screen_h, text_w, text_h):
-    """(x, y, w, h) of the top-centred pill, including its status dot."""
+def pill_geometry(screen_w, screen_h, text_w, text_h, position="top_center"):
+    """(x, y, w, h) of the pill for its anchor position."""
     content_w = 2 * DOT_RADIUS + DOT_GAP + text_w
     width = min(content_w + 2 * PILL_PAD_X, max(1, screen_w - 2 * MARGIN))
     height = text_h + 2 * PILL_PAD_Y
-    x = max(0, int((screen_w - width) / 2))
-    return x, MARGIN, width, height
+    if position == "top_left":
+        x, y = MARGIN, MARGIN
+    elif position == "top_center":
+        x, y = max(0, int((screen_w - width) / 2)), MARGIN
+    elif position == "top_right":
+        x, y = max(0, screen_w - width - MARGIN), MARGIN
+    elif position == "bottom_left":
+        x, y = MARGIN, max(0, screen_h - height - MARGIN)
+    else:  # bottom_right
+        x, y = max(0, screen_w - width - MARGIN), max(0, screen_h - height - MARGIN)
+    return x, y, width, height
 
 
 def parse_message(line):
@@ -81,6 +96,9 @@ def parse_message(line):
     if not isinstance(raw, dict) or raw.get("state") not in STATES:
         return None
     out = {"state": raw["state"]}
+    position = raw.get("position")
+    if position in PILL_POSITIONS:
+        out["position"] = position
     text = raw.get("text")
     if isinstance(text, str) and text.strip():
         out["text"] = text.strip()[:80]
@@ -100,10 +118,10 @@ def message_duration(message):
 
 
 def should_show_state(state, expires_at, now):
-    """Recording/transcribing stay up; done/error fade after their timeout."""
+    """Recording/partial/transcribing stay up; done/error fade after timeout."""
     if state == "idle":
         return False
-    if state in ("recording", "transcribing"):
+    if state in ("recording", "partial", "transcribing"):
         return True
     return now < expires_at
 
@@ -343,9 +361,9 @@ class Overlay:
         while self.XPending(self.dpy):
             self.XNextEvent(self.dpy, event)
 
-    def sync(self, show, text, color):
+    def sync(self, show, text, color, position="top_center"):
         """Map, unmap or repaint so the window matches the wanted state."""
-        signature = (show, text, color)
+        signature = (show, text, color, position)
         if signature == self._signature:
             return
         self._signature = signature
@@ -363,7 +381,7 @@ class Overlay:
             self.XMapWindow(self.dpy, self.win)
             self.XFlush(self.dpy)
             self.mapped = True
-        self._draw(text, color)
+        self._draw(text, color, position)
 
     def _rounded_path(self, x, y, w, h, r):
         cairo, cr = self.cairo, self.cr
@@ -375,7 +393,7 @@ class Overlay:
         cairo.cairo_arc(cr, x + r, y + r, r, math.pi, 3 * math.pi / 2)
         cairo.cairo_close_path(cr)
 
-    def _draw(self, text, color):
+    def _draw(self, text, color, position="top_center"):
         cairo, cr = self.cairo, self.cr
         cairo.cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE)
         cairo.cairo_set_source_rgba(cr, 0, 0, 0, 0)
@@ -387,7 +405,7 @@ class Overlay:
         cairo.cairo_set_font_size(cr, FONT_SIZE)
         extents = CairoTextExtents()
         cairo.cairo_text_extents(cr, text.encode("utf-8"), ctypes.byref(extents))
-        x, y, w, h = pill_geometry(self.width, self.height, extents.width, extents.height)
+        x, y, w, h = pill_geometry(self.width, self.height, extents.width, extents.height, position)
 
         self._rounded_path(x, y, w, h, RADIUS)
         cairo.cairo_set_source_rgba(cr, 0.05, 0.05, 0.07, 0.92)
@@ -413,6 +431,7 @@ class Overlay:
 def main():
     state = "idle"
     text = ""
+    position = "bottom_left"
     expires_at = 0.0
     overlay = None
     last_error = 0.0
@@ -433,7 +452,7 @@ def main():
         if state in ("done", "error") and now >= expires_at:
             state, text = "idle", ""
         show = should_show_state(state, expires_at, now)
-        overlay.sync(show, state_text(state, text), state_color(state))
+        overlay.sync(show, state_text(state, text), state_color(state), position)
 
         timeout = 0.2 if state in ("done", "error") else 1.0
         readable, _, _ = select.select([stdin_fd, overlay.fd], [], [], timeout)
@@ -451,6 +470,7 @@ def main():
                     continue
                 state = message["state"]
                 text = message.get("text", "")
+                position = message.get("position", position)
                 expires_at = time.monotonic() + message_duration(message) if state in ("done", "error") else 0.0
                 print(f"pk-dictee: {time.strftime('%H:%M:%S')} state={state}", file=sys.stderr, flush=True)
 
