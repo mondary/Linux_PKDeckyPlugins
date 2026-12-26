@@ -10,7 +10,7 @@ Aucun serveur ni service externe : tout tourne sur le Steam Deck.
 
 - **Enregistrement** : `pw-record` capture le micro en 16 kHz mono.
 - **Transcription** : `whisper-cli` avec le modèle français `ggml-base-q5_1.bin` (~57 Mo). Le modèle `ggml-tiny-q5_1.bin` (~31 Mo) est aussi détecté en repli.
-- **Saisie** : `xdotool type` en mode bureau, plus `SteamClient.Input.ControllerKeyboardSendText` pour l’interface Steam en mode jeu.
+- **Saisie** : presse-papiers X11 UTF-8 (`xclip`) puis `Ctrl+V` via `xdotool` dans la fenêtre active (jeu ou interface Steam), sans `xdotool type` (fragile avec les accents sous Xwayland).
 - **Bouton R5** : lu directement en hidraw, sans toucher au Steam Input.
 
 ## Installation des dépendances locales

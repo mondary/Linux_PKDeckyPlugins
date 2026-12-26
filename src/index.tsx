@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { addEventListener, callable, definePlugin } from "@decky/api";
+import { callable, definePlugin } from "@decky/api";
 import {
   ButtonItem,
   DropdownItem,
@@ -194,11 +194,6 @@ function PluginIcon() {
 }
 
 export default definePlugin(() => {
-  addEventListener<[string]>("pk-dictee/text", (text) => {
-    if (typeof text === "string" && text) {
-      SteamClient.Input.ControllerKeyboardSendText(text);
-    }
-  });
   return {
     name: "PK Dictée",
     titleView: <div className={staticClasses.Title}>PK Dictée</div>,
