@@ -1,6 +1,6 @@
 <p align="center">
   <img src="icon.png" width="160" alt="Logo Linux_PKDeckyPlugins"><br>
-  version <strong>2026.12.9</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
+  version <strong>2026.12.11</strong> · <a href="https://ko-fi.com/pouark">Soutenir sur Ko-fi</a>
 </p>
 
 # Linux_PKDeckyPlugins
@@ -15,7 +15,7 @@ Plugins [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) pour S
 | **PK Batterie** | `plugins/pk-battery` | Affiche le pourcentage réel de batterie dans un coin de l'écran pendant les jeux (overlay X11 composité par gamescope). Position, opacité et aperçu configurables ; couleur selon le niveau et l'état de charge. |
 | **PK Galerie** | `plugins/pk-galerie` | Affiche la galerie de captures du magasin Steam directement sur la fiche du jeu, sous le bouton Installer et avant les onglets. Galerie plein écran avec navigation, nombre de vignettes configurable. |
 | **PK Capture** | `plugins/pk-capture` | Attribue R4 = capture d'écran (action Steam native) dans les dispositions Steam Input, au lancement et en lot sur les jeux installés. |
-| **PK Dictée** | `plugins/pk-dictee` | Le bouton arrière R5 enregistre puis transcrit localement le français avec whisper.cpp (`ggml-base-q5_1.bin`), en mode basculer ou maintenir. |
+| **PK Dictée** | `plugins/pk-dictee` | Le bouton arrière R5 enregistre puis transcrit localement le français avec whisper.cpp (`ggml-base-q5_1.bin`), en mode basculer ou maintenir, avec indicateur à l’écran en jeu. |
 
 Captures et détails dans le README de chaque plugin (`plugins/*/README.md`).
 

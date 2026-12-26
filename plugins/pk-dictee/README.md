@@ -33,6 +33,7 @@ Le plugin attend `whisper-cli` dans `~/.local/share/pk-dictee/whisper/whisper-bi
 - **Basculer** (défaut) : un appui sur R5 démarre l’enregistrement, un second l’arrête, lance la transcription et saisit le texte.
 - **Maintenir** : maintenez R5 pendant que vous parlez, relâchez pour transcrire.
 - Le panneau Decky affiche l’état du modèle, du contrôleur hidraw, de l’enregistrement/de la transcription et le dernier texte reconnu.
+- En jeu (gamescope), un indicateur s’affiche en haut au centre : « Enregistrement… », « Transcription… », puis « Texte inséré » ou l’erreur. Il est activable/désactivable via « Indicateur à l’écran » dans le panneau Decky.
 
 Le bouton « Démarrer / arrêter la dictée » permet de tester depuis le menu Decky.
 

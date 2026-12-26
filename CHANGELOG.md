@@ -2,6 +2,18 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.11] - 2026-12-26
+
+### Added
+
+- PK Dictée : indicateur à l’écran en jeu (overlay gamescope) affichant « Enregistrement… », « Transcription… », puis « Texte inséré » ou une erreur.
+- PK Dictée : réglage « Indicateur à l’écran » dans le panneau Decky pour l’activer ou le désactiver.
+
+### Changed
+
+- PK Dictée : version `0.3.0`.
+- Version du dépôt : `2026.12.11`.
+
 ## [2026.12.10] - 2026-12-26
 
 ### Changed

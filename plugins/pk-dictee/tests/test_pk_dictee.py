@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import renderer
 from hidraw_input import HidrawButtonWatcher, find_hidraw_nodes, parse_report
 from local_dictation import (
     LocalDictation,
@@ -72,6 +73,36 @@ class HidrawTests(unittest.TestCase):
         self.assertTrue(watcher.status()["connected"] is False)
         watcher.stop()
         self.assertEqual(events, [])
+
+
+class FeedbackRendererTests(unittest.TestCase):
+    def test_parse_message_accepts_valid_states_and_limits(self):
+        self.assertEqual(renderer.parse_message('{"state":"recording"}'), {"state": "recording"})
+        message = renderer.parse_message('{"state":"error","text":"  Micro indisponible  ","seconds":9}')
+        self.assertEqual(message, {"state": "error", "text": "Micro indisponible", "seconds": 9.0})
+        self.assertIsNone(renderer.parse_message('{"state":"bogus"}'))
+        self.assertIsNone(renderer.parse_message("not json"))
+
+    def test_state_labels_colors_and_transient_visibility(self):
+        self.assertEqual(renderer.state_text("recording"), "Enregistrement…")
+        self.assertEqual(renderer.state_text("transcribing"), "Transcription…")
+        self.assertEqual(renderer.state_text("done", "Texte inséré"), "Texte inséré")
+        self.assertEqual(renderer.state_text("error", ""), "Erreur")
+        self.assertNotEqual(renderer.state_color("recording"), renderer.state_color("done"))
+        self.assertTrue(renderer.should_show_state("recording", 0.0, 100.0))
+        self.assertTrue(renderer.should_show_state("done", 102.0, 100.0))
+        self.assertFalse(renderer.should_show_state("done", 99.0, 100.0))
+        self.assertFalse(renderer.should_show_state("idle", 102.0, 100.0))
+
+    def test_message_duration_defaults_and_pill_is_top_centred(self):
+        self.assertEqual(renderer.message_duration({"state": "done"}), 1.8)
+        self.assertEqual(renderer.message_duration({"state": "error", "seconds": 4}), 4.0)
+        self.assertEqual(renderer.message_duration({"state": "recording"}), 0.0)
+        x, y, width, height = renderer.pill_geometry(1280, 800, 150.0, 16.0)
+        self.assertEqual(y, renderer.MARGIN)
+        self.assertAlmostEqual(x + width / 2, 640, delta=1)
+        self.assertGreater(width, 150.0)
+        self.assertGreater(height, 16.0)
 
 
 class LocalDictationTests(unittest.TestCase):
