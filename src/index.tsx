@@ -16,6 +16,7 @@ type DictationMode = "toggle" | "hold";
 type DictationState = {
   enabled: boolean;
   mode: DictationMode;
+  show_feedback: boolean;
   available: boolean;
   model: string;
   binary: string;
@@ -35,6 +36,7 @@ type DictationState = {
 type SettingsPatch = {
   enabled?: boolean;
   mode?: DictationMode;
+  show_feedback?: boolean;
 };
 
 const getState = callable<[], DictationState>("get_state");
@@ -129,6 +131,14 @@ function SettingsPanel() {
         <div style={{ fontSize: "0.8em", opacity: 0.85 }}>
           {state.mode === "toggle" ? "Un appui démarre, un autre arrête." : "Maintenez R5 pendant que vous parlez."}
         </div>
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField
+          label="Indicateur à l’écran"
+          description="Affiche « Enregistrement… » puis « Transcription… » en jeu"
+          checked={state.show_feedback}
+          onChange={(show_feedback) => { void update({ show_feedback }); }}
+        />
       </PanelSectionRow>
       <PanelSectionRow>
         <div style={{ fontSize: "0.8em", opacity: 0.85 }}>

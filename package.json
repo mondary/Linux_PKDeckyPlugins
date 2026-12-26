@@ -1,6 +1,6 @@
 {
   "name": "pk-dictee",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "PK Dictée - R5 records and transcribes French speech locally with whisper.cpp.",
   "type": "module",
   "license": "MIT",
