@@ -1,17 +1,15 @@
 import { useSyncExternalStore } from "react";
-import { definePlugin } from "@decky/api";
+import { callable, definePlugin } from "@decky/api";
 import {
   ButtonItem,
-  Navigation,
   PanelSection,
   PanelSectionRow,
   ToggleField,
   staticClasses,
 } from "@decky/ui";
-import { applyR4Screenshot, installedApps, runningAppIds } from "./steamInput";
-import type { CaptureSettings } from "./steamInput";
 import iconUrl from "../icon.png";
 
+type CaptureSettings = { enabled: boolean; applyOnLaunch: boolean };
 type CaptureStatus = {
   state: "idle" | "applying" | "done" | "error";
   applied: number;
@@ -20,6 +18,9 @@ type CaptureStatus = {
   lastOutcome: string;
   lastError: string;
 };
+type InstalledApp = { appid: number; display_name: string; per_client_data?: { clientid?: string; installed?: boolean }[] };
+
+const applyOne = callable<[number], string>("apply_one");
 
 const settingsKey = "pk-capture.settings.v1";
 const defaults: CaptureSettings = { enabled: true, applyOnLaunch: true };
@@ -31,10 +32,11 @@ function readSettings(): CaptureSettings {
   try {
     const raw = window.localStorage.getItem(settingsKey);
     if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<CaptureSettings>;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return defaults;
     return {
-      enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
-      applyOnLaunch: typeof parsed.applyOnLaunch === "boolean" ? parsed.applyOnLaunch : defaults.applyOnLaunch,
+      enabled: "enabled" in parsed && typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
+      applyOnLaunch: "applyOnLaunch" in parsed && typeof parsed.applyOnLaunch === "boolean" ? parsed.applyOnLaunch : defaults.applyOnLaunch,
     };
   } catch {
     return defaults;
@@ -48,7 +50,7 @@ function updateCaptureSettings(patch: Partial<CaptureSettings>) {
   try {
     window.localStorage.setItem(settingsKey, JSON.stringify(settings));
   } catch {
-    // Keep the new settings for this session when storage is unavailable.
+    // Keep the new settings for this session if disk storage is unavailable.
   }
   for (const listener of settingsListeners) listener();
 }
@@ -76,9 +78,27 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function installedApps(): InstalledApp[] {
+  return ((globalThis as { appStore?: { allApps?: InstalledApp[] } }).appStore?.allApps ?? []).filter((app) => {
+    if (app.appid <= 0) return false;
+    const client = (app.per_client_data ?? []).find((entry) => entry.clientid === "0") ?? app.per_client_data?.[0];
+    return !!client?.installed;
+  });
+}
+
+function runningAppIds(): number[] {
+  const running = (globalThis as { SteamUIStore?: { RunningApps?: (number | { appid?: number })[] } }).SteamUIStore?.RunningApps ?? [];
+  return running.map((entry) => (typeof entry === "number" ? entry : entry.appid ?? 0)).filter((appid) => appid > 0);
+}
+
 const launchAttempts = new Map<number, { at: number; ok: boolean }>();
 let launchTimer: ReturnType<typeof setInterval> | undefined;
 let applyingAll = false;
+
+async function applyOneGame(appid: number) {
+  const outcome = await applyOne(appid);
+  return outcome;
+}
 
 async function applyRunningGame() {
   if (applyingAll || !settings.enabled || !settings.applyOnLaunch) return;
@@ -92,21 +112,10 @@ async function applyRunningGame() {
   if (previous?.ok || (previous && Date.now() - previous.at < 10000)) return;
   launchAttempts.set(active, { at: Date.now(), ok: false });
   try {
-    const outcome = await applyR4Screenshot(active);
+    await applyOneGame(active);
     launchAttempts.set(active, { at: Date.now(), ok: true });
-    setCaptureStatus({
-      state: "done",
-      currentAppId: active,
-      lastOutcome: outcome === "already" ? "déjà configuré" : "R4 = capture configuré",
-      lastError: "",
-    });
   } catch (error) {
-    launchAttempts.set(active, { at: Date.now(), ok: false });
-    setCaptureStatus({
-      state: "error",
-      currentAppId: active,
-      lastError: `Jeu ${active} : ${errorMessage(error)}`,
-    });
+    setCaptureStatus({ state: "error", lastError: `Jeu ${active} : ${errorMessage(error)}` });
   }
 }
 
@@ -134,18 +143,19 @@ async function applyAllInstalledGames() {
   let lastError = "";
   for (let index = 0; index < apps.length; index += 1) {
     const app = apps[index];
+    setCaptureStatus({ state: "applying", applied: index, total: apps.length, currentAppId: app.appid, lastError });
     try {
-      await applyR4Screenshot(app.appid);
+      await applyOneGame(app.appid);
     } catch (error) {
       errors += 1;
       lastError = `${app.display_name || app.appid} : ${errorMessage(error)}`;
     }
-    setCaptureStatus({ state: "applying", applied: index + 1, total: apps.length, lastError });
+    setCaptureStatus({ state: "applying", applied: index + 1, total: apps.length, currentAppId: null, lastError });
   }
   applyingAll = false;
   setCaptureStatus({
     state: errors > 0 ? "error" : "done",
-    lastOutcome: `${apps.length - errors}/${apps.length} jeux configurés`,
+    lastOutcome: `${apps.length - errors}/${apps.length} jeux configurés (effectif au prochain lancement)`,
     lastError,
   });
 }
@@ -159,7 +169,7 @@ function SettingsPanel() {
       <PanelSectionRow>
         <ToggleField
           label="Activer R4 = capture d’écran"
-          description="Ajoute l’action Steam Screenshot sur le bouton arrière R4"
+          description="Ajoute l’action Steam Screenshot sur la palette arrière R4"
           checked={current.enabled}
           onChange={(enabled) => updateCaptureSettings({ enabled })}
         />
@@ -167,36 +177,32 @@ function SettingsPanel() {
       <PanelSectionRow>
         <ToggleField
           label="Appliquer au lancement du jeu"
-          description="Configure le jeu dès qu’il démarre"
+          description="Vérifie la liaison quand un jeu démarre"
           checked={current.applyOnLaunch}
           onChange={(applyOnLaunch) => updateCaptureSettings({ applyOnLaunch })}
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={busy || !current.enabled} onClick={() => { void applyAllInstalledGames(); }}>
-          {busy ? `Application… ${currentStatus.applied}/${currentStatus.total}` : "Appliquer à tous les jeux installés"}
+        <ButtonItem
+          layout="below"
+          disabled={busy || !current.enabled}
+          onClick={() => { void applyAllInstalledGames(); }}
+        >
+          {busy && currentStatus.total > 0
+            ? `Configuration ${currentStatus.applied}/${currentStatus.total}…`
+            : "Appliquer à tous les jeux installés"}
         </ButtonItem>
       </PanelSectionRow>
-      <PanelSectionRow>
-        <div style={{ fontSize: "0.8em", opacity: 0.85 }}>
-          {currentStatus.lastOutcome || "Prêt"}
-        </div>
-      </PanelSectionRow>
-      {currentStatus.currentAppId && currentStatus.state !== "error" ? (
+      {currentStatus.lastOutcome ? (
         <PanelSectionRow>
-          <div style={{ fontSize: "0.8em", opacity: 0.75 }}>Jeu actif : {currentStatus.currentAppId}</div>
+          <span style={{ fontSize: "0.85em" }}>{currentStatus.lastOutcome}</span>
         </PanelSectionRow>
       ) : null}
       {currentStatus.lastError ? (
         <PanelSectionRow>
-          <div style={{ fontSize: "0.8em", color: "#ff8a80" }}>{currentStatus.lastError}</div>
+          <span style={{ fontSize: "0.85em", color: "#e05a4e" }}>{currentStatus.lastError}</span>
         </PanelSectionRow>
       ) : null}
-      <PanelSectionRow>
-        <ButtonItem layout="below" onClick={() => Navigation.NavigateToExternalWeb("https://ko-fi.com/pouark")}>
-          ☕ Soutenir sur Ko-fi
-        </ButtonItem>
-      </PanelSectionRow>
     </PanelSection>
   );
 }
@@ -209,7 +215,7 @@ export default definePlugin(() => {
   startCaptureWatcher();
   return {
     name: "PK Capture",
-    titleView: <div className={staticClasses.Title}>PK Capture</div>,
+    titleView: <div className={staticClasses.Title}>R4 = capture d’écran</div>,
     content: <SettingsPanel />,
     icon: <PluginIcon />,
     onDismount() {
