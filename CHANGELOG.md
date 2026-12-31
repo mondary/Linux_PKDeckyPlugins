@@ -2,6 +2,21 @@
 
 Tous les changements notables de ce projet sont documentés dans ce fichier.
 
+## [2026.12.13] - 2026-12-31
+
+### Added
+
+- PK Tags : interrupteur global « Activer PK Tags » (fiche jeu, accueil, bibliothèque) ; version `0.3.6`.
+- PK Capture : réécriture complète — liaison `R4 = Screenshot` écrite par nom d'action dans la disposition Steam Input de chaque jeu (`controller_neptune.vdf`), template générique intégré, backend Python + 4 tests ; version `0.2.1`.
+
+### Fixed
+
+- PK Dictée : la pastille d'état reste plus bloquée (accroc R5 trop court masqué, garde-fous anti-blocage 8 s / 45 s dans le renderer, réinstallation du moteur) ; version `0.4.1`.
+
+### Changed
+
+- PK Capture : abandon des tables internes Steam (inaccessibles depuis les builds récents) au profit du patch VDF ; README à jour.
+
 ## [2026.12.12] - 2026-12-26
 
 ### Fixed

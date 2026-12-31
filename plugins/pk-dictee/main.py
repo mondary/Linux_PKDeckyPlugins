@@ -325,9 +325,10 @@ class Plugin:
                         self.hold_active = False
                         duration = time.monotonic() - self.press_started
                         if duration < MIN_PRESS_SECONDS:
-                            # Accidental tap: stop silently, no feedback spam.
+                            # Accidental tap: stop the pill without feedback spam.
                             self.dictation.abort()
                             self.partial_text = ""
+                            self._set_feedback("idle")
                             return
                         await self._finish_dictation()
             except Exception as exc:

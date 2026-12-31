@@ -94,6 +94,15 @@ class FeedbackRendererTests(unittest.TestCase):
         self.assertFalse(renderer.should_show_state("done", 99.0, 100.0))
         self.assertFalse(renderer.should_show_state("idle", 102.0, 100.0))
 
+    def test_stale_state_hides_dead_backend_pill(self):
+        now = 100.0
+        self.assertEqual(renderer.stale_state("recording", now, now - 7.9), "recording")
+        self.assertEqual(renderer.stale_state("recording", now, now - 8.1), "idle")
+        self.assertEqual(renderer.stale_state("transcribing", now, now - 44.0), "transcribing")
+        self.assertEqual(renderer.stale_state("transcribing", now, now - 46.0), "idle")
+        self.assertEqual(renderer.stale_state("partial", now, now - 99.0), "partial")
+        self.assertEqual(renderer.stale_state("done", now, now - 99.0), "done")
+
     def test_message_duration_defaults_and_pill_is_top_centred(self):
         self.assertEqual(renderer.message_duration({"state": "done"}), 1.8)
         self.assertEqual(renderer.message_duration({"state": "error", "seconds": 4}), 4.0)

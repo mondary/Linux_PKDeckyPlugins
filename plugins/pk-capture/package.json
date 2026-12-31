@@ -1,6 +1,6 @@
 {
   "name": "pk-capture",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "PK Capture - bind R4 to Steam's native screenshot action for every game.",
   "type": "module",
   "license": "MIT",

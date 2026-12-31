@@ -25,12 +25,14 @@ export type BadgeOptions = {
 };
 
 type Settings = BadgeOptions & {
+  masterEnabled: boolean;
   enabled: boolean;
   showOnHome: boolean;
   showInLibrary: boolean;
 };
 
 const defaults: Settings = {
+  masterEnabled: true,
   enabled: true,
   showOnHome: true,
   showInLibrary: true,
@@ -53,6 +55,7 @@ function readSettings(): Settings {
     const position = "position" in parsed ? parsed.position : undefined;
     const shape = "shape" in parsed ? parsed.shape : undefined;
     return {
+      masterEnabled: "masterEnabled" in parsed && typeof parsed.masterEnabled === "boolean" ? parsed.masterEnabled : defaults.masterEnabled,
       enabled: "enabled" in parsed && typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
       includeFavorites: "includeFavorites" in parsed && parsed.includeFavorites === true,
       showOnHome: "showOnHome" in parsed && typeof parsed.showOnHome === "boolean" ? parsed.showOnHome : combined,
