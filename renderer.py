@@ -428,6 +428,20 @@ class Overlay:
         self.XFlush(self.dpy)
 
 
+# Safety nets: a dead backend must never leave a pill stuck on screen.
+# recording is refreshed by partial updates every ~1.6 s while alive.
+RECORDING_STALE_SECONDS = 8.0
+TRANSCRIBING_STALE_SECONDS = 45.0
+
+
+def stale_state(state, now, last_refresh):
+    if state == "recording" and now - last_refresh > RECORDING_STALE_SECONDS:
+        return "idle"
+    if state == "transcribing" and now - last_refresh > TRANSCRIBING_STALE_SECONDS:
+        return "idle"
+    return state
+
+
 def main():
     state = "idle"
     text = ""
@@ -435,6 +449,7 @@ def main():
     expires_at = 0.0
     overlay = None
     last_error = 0.0
+    last_refresh = time.monotonic()
     buffer = b""
     stdin_fd = sys.stdin.fileno()
 
@@ -451,6 +466,9 @@ def main():
                 continue
         if state in ("done", "error") and now >= expires_at:
             state, text = "idle", ""
+        state = stale_state(state, now, last_refresh)
+        if state == "idle":
+            text = ""
         show = should_show_state(state, expires_at, now)
         overlay.sync(show, state_text(state, text), state_color(state), position)
 
@@ -471,7 +489,8 @@ def main():
                 state = message["state"]
                 text = message.get("text", "")
                 position = message.get("position", position)
-                expires_at = time.monotonic() + message_duration(message) if state in ("done", "error") else 0.0
+                last_refresh = time.monotonic()
+                expires_at = last_refresh + message_duration(message) if state in ("done", "error") else 0.0
                 print(f"pk-dictee: {time.strftime('%H:%M:%S')} state={state}", file=sys.stderr, flush=True)
 
     if overlay is not None and overlay.mapped:
