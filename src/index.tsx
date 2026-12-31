@@ -22,7 +22,7 @@ const COVER_COMPONENT_NAME = "PK Tags Covers";
 
 function HeroBadges({ appId }: { appId: number }) {
   const settings = useBadgeSettings();
-  if (!settings.enabled) return null;
+  if (!settings.masterEnabled || !settings.enabled) return null;
 
   const badges = getAppCollections(appId, settings.includeFavorites);
   if (badges.length === 0) return null;
@@ -55,7 +55,7 @@ function currentPath(): string {
 
 function CoverBadgeLayer() {
   const marker = useRef<HTMLSpanElement>(null);
-  const { showOnHome, showInLibrary, position, shape, includeFavorites } = useBadgeSettings();
+  const { masterEnabled, showOnHome, showInLibrary, position, shape, includeFavorites } = useBadgeSettings();
   const [surface, setSurface] = useState<CoverSurface | null>(() => surfaceFromPath(currentPath()));
 
   // Steam pushes routes through its own history, so poll instead of relying on
@@ -66,7 +66,7 @@ function CoverBadgeLayer() {
     return () => window.clearInterval(interval);
   }, []);
 
-  const enabled = surface === "home" ? showOnHome : surface === "library" ? showInLibrary : false;
+  const enabled = masterEnabled && (surface === "home" ? showOnHome : surface === "library" ? showInLibrary : false);
 
   useEffect(() => {
     // Global components render beside the router, so observe the whole UI
@@ -95,8 +95,13 @@ const SHAPE_SHORT: Record<string, string> = {
 
 function SettingsPanel() {
   const settings = useBadgeSettings();
-  return (
+    return (
     <PanelSection title="Badges de collections">
+      <PanelSectionRow>
+        <ToggleField label="Activer PK Tags" description="Badges partout (fiche jeu, accueil, bibliothèque)"
+          checked={settings.masterEnabled}
+          onChange={(masterEnabled) => updateBadgeSettings({ masterEnabled })} />
+      </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label="En-tête de la fiche du jeu" checked={settings.enabled}
           onChange={(enabled) => updateBadgeSettings({ enabled })} />
